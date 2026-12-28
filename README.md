@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.7.3
+# Torn Race HUD (Lite) v1.7.4
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -29,7 +29,7 @@ and hides the heavy bits.
   interval data the page already received, and computes final
   places itself — lap sums, best lap, total time, crashes for
   incomplete interval data. Badge locks to `🏁 23rd / 69` with
-  podium colours. What you use that for is up to you. It does
+  podium colours. It does
   **not** claim the race has finished.
   Credit for the underlying idea: Lugburz, Reshula & LtCabel
   (see props at the top). Clean independent implementation.
@@ -103,9 +103,11 @@ and hides the heavy bits.
 
 ## Changelog
 
+- **1.7.4** — wording cleanup in description.
+
 - **1.7.3** — removed browser tab-title rewrite entirely; place is shown in the HUD only.
 
-- **1.7.2** — removed desktop popups and use-case wording from the description; HUD-only display, use it however you like.
+- **1.7.2** — removed desktop popups and use-case wording from the description; HUD-only display.
 
 - **1.7.1** — rollback: v1.7 was broken, restored v1.6 code exactly (version bumped so auto-update pulls the rollback).
 
