@@ -76,12 +76,19 @@ and hides the heavy bits.
 3. Open the Raceway — the badge appears during a race.
 
 ### TornPDA
-1. TornPDA → Settings → Advanced Browser Settings → Userscripts.
-2. Add a new script, paste the whole file, save/enable.
+**One tap:** [tap here to install in TornPDA](tornpda://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js),
+then set **Injection time = Start**.
+
+Didn't work? Copy this link:
+`https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js`
+
+1. TornPDA → Settings → Advanced Browser Settings → Manage Scripts.
+2. Tap **+** → **Configure**.
+3. Paste the link into **Remote URL** → **Fetch** → **Load**.
    **Set Injection time = Start** — on End, Torn's race-data
    response can fire before the script loads, leaving only live
    place instead of 🏁 predicted final.
-3. Open the Raceway in TornPDA — badge appears top-right.
+4. Open the Raceway in TornPDA — badge appears top-right.
    If your name isn't auto-detected, tap the badge and type it once.
 
 > **Updating:** v1.2.2 adds `@updateURL` / `@downloadURL`, but
