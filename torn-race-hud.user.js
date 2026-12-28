@@ -1,0 +1,663 @@
+// ==UserScript==
+// @name         Torn Race HUD (Lite)
+// @namespace    https://github.com/badr-labs
+// @version      1.2
+// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, and official racing points. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
+// @author       Bad-R [2733604]
+// @license      MIT
+// @match        https://www.torn.com/page.php?sid=racing*
+// @match        https://www.torn.com/loader.php?sid=racing*
+// @grant        none
+// @run-at       document-idle
+// ==/UserScript==
+
+/*
+ * Torn Race HUD (Lite) v1.2 — by Bad-R [2733604]
+ *
+ * Why: the racing leaderboard moves fast and the track canvas can
+ * slow down weak laptops / phones. This shows your place in a small
+ * fixed badge (and the tab title on desktop) and hides the heavy bits.
+ * Race outcomes are predetermined once a race starts. This script
+ * is standalone: it listens to the racing page's own data responses
+ * (jQuery ajaxComplete, fetch, XHR), decodes the interval data the
+ * page already received, and computes your final place / crash
+ * itself — no second script needed. Useful for competitions and
+ * timing a Xanax if you crashed, without claiming the race clock
+ * has finished. Concept credit: Torn Racing Enhancements showed
+ * results can be derived from this page data; this is a clean,
+ * independent implementation.
+ *
+ * Privacy / trust:
+ * - No API key required or requested. Ever.
+ * - No network requests. No data leaves your browser.
+ * - Read-only: it only reads the racing page you are already viewing
+ *   and changes how it is displayed. No clicking, joining, leaving,
+ *   or any other automation.
+ * - Your detected username is cached only in localStorage on your
+ *   own device (key: tornRaceHud.username). Tap/click the HUD to
+ *   set or change it manually.
+ *
+ * TornPDA: no @require, no GM_* APIs, manual <style> injection,
+ * localStorage, polling — paste the whole file into TornPDA's
+ * userscript editor.
+ */
+
+(function () {
+    'use strict';
+
+    var CONFIG = {
+        liteMode: true,   // hide track canvas, car images, animations
+        // Alert when predicted final place becomes known:
+        // 'crash' = only if you crashed (default), 'always', 'never'
+        alertOn: 'crash',
+        beep: true,       // beep with the alert above (desktop)
+        notify: true,     // desktop notification with alert (tap HUD to allow)
+        pollMs: 1000      // cheap 1s poll; PDA-friendly, no MutationObserver
+    };
+
+    var LS_NAME = 'tornRaceHud.username';
+    var LS_ID = 'tornRaceHud.userId';
+
+    function lsGet(k) {
+        try { return window.localStorage.getItem(k); } catch (e) { return null; }
+    }
+    function lsSet(k, v) {
+        try {
+            if (v) window.localStorage.setItem(k, v);
+            else window.localStorage.removeItem(k);
+        } catch (e) { /* private mode etc. — ignore */ }
+    }
+
+
+    /* ---------- Standalone predicted-final computation ----------
+     * The racing page receives, for each car, a base64 string of
+     * comma-separated interval times. A complete race has
+     * laps * intervalsPerLap values; fewer means the car crashed
+     * out. Summing intervals per lap gives lap times, best lap and
+     * total time; sorting finishers by total gives final places.
+     */
+    /* COMPUTE_START */
+    function decodeIntervals(encoded) {
+        if (typeof encoded !== 'string' || !encoded) return null;
+        var text;
+        try { text = atob(encoded); } catch (e) { return null; }
+        var parts = text.split(',');
+        var values = [];
+        for (var i = 0; i < parts.length; i++) {
+            var v = parseFloat(parts[i]);
+            if (!isFinite(v)) return null;
+            values.push(v);
+        }
+        return values;
+    }
+
+    function computeResults(data) {
+        if (!data || !data.raceData || !data.timeData) return null;
+        if (!(data.timeData.status >= 3)) return null;
+        var laps = parseInt(data.laps, 10);
+        var track = data.raceData.trackData || {};
+        var perLap = track.intervals && track.intervals.length;
+        var cars = data.raceData.cars || {};
+        var carInfo = data.raceData.carInfo || {};
+        if (!(laps > 0) || !(perLap > 0)) return null;
+
+        var finishers = [];
+        var crashes = [];
+        Object.keys(cars).forEach(function (name) {
+            var values = decodeIntervals(cars[name]);
+            var entry = {
+                name: name,
+                userId: carInfo[name] ? String(carInfo[name].userID || '') : '',
+                crashed: true,
+                totalTime: null,
+                bestLap: null,
+                progress: values ? values.length : 0
+            };
+            if (values && values.length >= laps * perLap) {
+                var total = 0;
+                var best = Infinity;
+                for (var lap = 0; lap < laps; lap++) {
+                    var lapTime = 0;
+                    for (var j = 0; j < perLap; j++) {
+                        lapTime += values[lap * perLap + j];
+                    }
+                    total += lapTime;
+                    if (lapTime < best) best = lapTime;
+                }
+                entry.crashed = false;
+                entry.totalTime = total;
+                entry.bestLap = best;
+                finishers.push(entry);
+            } else {
+                crashes.push(entry);
+            }
+        });
+        if (!finishers.length && !crashes.length) return null;
+        finishers.sort(function (a, b) { return a.totalTime - b.totalTime; });
+        // Crashed cars rank after finishers, furthest progress first.
+        crashes.sort(function (a, b) { return b.progress - a.progress; });
+        var ordered = finishers.concat(crashes);
+        ordered.forEach(function (entry, idx) { entry.place = idx + 1; });
+        return {
+            raceId: data.raceID != null ? String(data.raceID) : '',
+            status: data.timeData.status,
+            playerName: (data.user && data.user.playername) || '',
+            total: ordered.length,
+            results: ordered
+        };
+    }
+    /* COMPUTE_END */
+
+    var computedFinal = null;   // {raceId, place, total, crashed, name}
+    var computedKey = '';
+
+    function handleRaceData(data) {
+        var computed = computeResults(data);
+        if (!computed) return;
+        var key = computed.raceId + '|' + computed.status + '|' +
+                  computed.total;
+        // Same race/status already processed: still allow a name
+        // correction to re-pick our row below.
+        var who = computed.playerName || myName;
+        var mine = null;
+        for (var i = 0; i < computed.results.length; i++) {
+            var r = computed.results[i];
+            if ((who && r.name === who) ||
+                (myId && r.userId && r.userId === String(myId))) {
+                mine = r;
+                break;
+            }
+        }
+        if (!mine) return;
+        if (computed.playerName && computed.playerName !== myName) {
+            myName = computed.playerName;
+            lsSet(LS_NAME, myName);
+        }
+        if (mine.userId && mine.userId !== myId) {
+            myId = mine.userId;
+            lsSet(LS_ID, myId);
+        }
+        var next = {
+            raceId: computed.raceId,
+            place: mine.place,
+            total: computed.total,
+            crashed: mine.crashed,
+            totalTime: mine.totalTime,
+            bestLap: mine.bestLap,
+            name: mine.name
+        };
+        var nextKey = key + '|' + next.place + '|' + next.crashed;
+        if (nextKey === computedKey && computedFinal) return;
+        computedKey = nextKey;
+        computedFinal = next;
+        if (typeof tick === 'function') tick();
+    }
+
+    function tryParseRaceJson(text) {
+        if (!text || typeof text !== 'string') return;
+        if (text.indexOf('raceData') === -1) return;
+        try { handleRaceData(JSON.parse(text)); } catch (e) { /* not JSON */ }
+    }
+
+    function findRaceData(obj, depth) {
+        if (!obj || typeof obj !== 'object' || depth > 4) return;
+        if (obj.raceData && obj.timeData) { handleRaceData(obj); return; }
+        for (var k in obj) {
+            if (Object.prototype.hasOwnProperty.call(obj, k)) {
+                findRaceData(obj[k], depth + 1);
+            }
+        }
+    }
+
+    /* Hook the page's own data traffic (read-only). jQuery
+     * ajaxComplete is the main path on Torn; fetch/XHR wrappers are
+     * fallbacks. Nothing is requested by this script itself. */
+    function hookJQuery() {
+        var $ = window.jQuery || window.$;
+        if (!$ || !$.fn || typeof $(document).ajaxComplete !== 'function') {
+            return false;
+        }
+        if (window.__tornRaceHudAjaxHooked) return true;
+        window.__tornRaceHudAjaxHooked = true;
+        $(document).ajaxComplete(function (event, xhr) {
+            if (!xhr) return;
+            if (xhr.responseJSON) findRaceData(xhr.responseJSON, 0);
+            else tryParseRaceJson(xhr.responseText);
+        });
+        return true;
+    }
+    if (!hookJQuery()) {
+        var jqTries = 0;
+        var jqTimer = setInterval(function () {
+            if (hookJQuery() || ++jqTries > 30) clearInterval(jqTimer);
+        }, 1000);
+    }
+
+    if (window.fetch && !window.__tornRaceHudFetchHooked) {
+        window.__tornRaceHudFetchHooked = true;
+        var nativeFetch = window.fetch;
+        window.fetch = function () {
+            var promise = nativeFetch.apply(this, arguments);
+            try {
+                promise.then(function (response) {
+                    try {
+                        response.clone().text().then(tryParseRaceJson);
+                    } catch (e) { /* ignore */ }
+                }).catch(function () { /* page handles errors */ });
+            } catch (e) { /* ignore */ }
+            return promise;
+        };
+    }
+
+    if (window.XMLHttpRequest && !window.__tornRaceHudXhrHooked) {
+        window.__tornRaceHudXhrHooked = true;
+        var nativeSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.send = function () {
+            this.addEventListener('load', function () {
+                try { tryParseRaceJson(this.responseText); } catch (e) {}
+            });
+            return nativeSend.apply(this, arguments);
+        };
+    }
+
+    /* ---------- Who am I? Auto-detect from the page, cache, manual fallback ---------- */
+    var myName = lsGet(LS_NAME) || '';
+    var myId = lsGet(LS_ID) || '';
+
+    function cleanName(text) {
+        if (!text) return '';
+        // "Name [123456]" -> "Name"; strip RS badges etc.
+        var t = String(text).replace(/\s*\[\d+\]\s*$/, '')
+                            .replace(/\s*RS:\s*\d+\s*$/i, '')
+                            .trim();
+        // Torn names: letters/numbers/-/_ , reasonable length, no spaces
+        if (/^[A-Za-z0-9][A-Za-z0-9_-]{1,24}$/.test(t)) return t;
+        return '';
+    }
+
+    function detectIdentity() {
+        var foundName = '';
+        var foundId = '';
+
+        // 1) Sidebar / header profile link patterns
+        var selectors = [
+            'a.user.name',
+            '#profile-sidebar a[href*="profiles.php"]',
+            '#sidebar a[href*="profiles.php?XID="]',
+            'header a[href*="profiles.php?XID="]',
+            '.user-info a[href*="profiles.php"]',
+            '[data-user-id]'
+        ];
+        for (var i = 0; i < selectors.length && !foundName; i++) {
+            var els = document.querySelectorAll(selectors[i]);
+            for (var j = 0; j < els.length; j++) {
+                var el = els[j];
+                // Never take a name from inside the leaderboard itself
+                if (el.closest && el.closest('#leaderBoard')) continue;
+                var n = cleanName(el.textContent);
+                var href = el.getAttribute && (el.getAttribute('href') || '');
+                var m = href.match(/XID=(\d+)/);
+                var did = el.getAttribute && el.getAttribute('data-user-id');
+                if (n) { foundName = n; foundId = (m && m[1]) || did || ''; break; }
+                if ((m && m[1]) || did) foundId = (m && m[1]) || did;
+            }
+        }
+
+        // 2) Sidebar name element with "Name [id]" text
+        if (!foundName) {
+            var nameEls = document.querySelectorAll(
+                '#profile-sidebar .name, #sidebar .name, .sidebar .name');
+            for (var k = 0; k < nameEls.length; k++) {
+                if (nameEls[k].closest && nameEls[k].closest('#leaderBoard')) continue;
+                var raw = nameEls[k].textContent || '';
+                var idm = raw.match(/\[(\d+)\]/);
+                var cn = cleanName(raw);
+                if (cn) { foundName = cn; if (idm) foundId = idm[1]; break; }
+            }
+        }
+
+        if (foundName && foundName !== myName) {
+            myName = foundName;
+            lsSet(LS_NAME, myName);
+        }
+        if (foundId && foundId !== myId) {
+            myId = foundId;
+            lsSet(LS_ID, myId);
+        }
+        return !!myName;
+    }
+
+    /* ---------- Lite mode ---------- */
+    if (CONFIG.liteMode) {
+        var style = document.createElement('style');
+        style.id = 'torn-race-hud-lite';
+        style.textContent = [
+            '#raceCanvas, .tracks, .track-wrap { display: none !important; }',
+            '#leaderBoard .car img { display: none !important; }',
+            '#leaderBoard *, .drivers-list *, .track-info-wrap * {',
+            '  transition: none !important; animation: none !important; }',
+            '#torn-race-final-hud {',
+            '  top: calc(10px + env(safe-area-inset-top, 0px)) !important;',
+            '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
+            '}',
+            '@media (max-width: 600px) {',
+            '  #torn-race-final-hud { font-size: 14px !important;',
+            '    padding: 6px 10px !important; max-width: 55vw; }',
+            '}'
+        ].join('\n');
+        (document.head || document.documentElement).appendChild(style);
+    }
+
+    /* ---------- HUD ---------- */
+    var hud = document.createElement('div');
+    hud.id = 'torn-race-final-hud';
+    hud.style.cssText = [
+        'position:fixed', 'top:14px', 'right:14px', 'z-index:999999',
+        'padding:8px 14px', 'border-radius:6px',
+        'background:#1f1f1f', 'border:1px solid #3a3a3a',
+        'border-left:4px solid #69a832',
+        'box-shadow:0 3px 10px rgba(0,0,0,0.65)',
+        'color:#eeeeee', 'display:none', 'align-items:baseline',
+        'justify-content:center', 'gap:5px',
+        'font-family:Arial,Helvetica,sans-serif', 'font-size:16px',
+        'font-weight:bold', 'font-variant-numeric:tabular-nums',
+        'cursor:pointer', 'user-select:none', '-webkit-user-select:none',
+        '-webkit-tap-highlight-color:transparent', 'touch-action:manipulation'
+    ].join(';');
+    hud.title = 'Tap to set/change your racer name';
+
+    var rankSpan = document.createElement('span');
+    var slashSpan = document.createElement('span');
+    slashSpan.textContent = '/';
+    slashSpan.style.color = '#777777';
+    var totalSpan = document.createElement('span');
+    totalSpan.style.color = '#cccccc';
+    var extraSpan = document.createElement('span');
+    extraSpan.style.cssText = 'color:#69a832;font-size:13px;';
+    hud.appendChild(rankSpan);
+    hud.appendChild(slashSpan);
+    hud.appendChild(totalSpan);
+    hud.appendChild(extraSpan);
+    document.body.appendChild(hud);
+
+    hud.addEventListener('click', function () {
+        if (CONFIG.notify && 'Notification' in window &&
+                Notification.permission === 'default') {
+            try { Notification.requestPermission(); } catch (e) {}
+        }
+        var entered = window.prompt(
+            'Your Torn racer name (as shown in the leaderboard):', myName || '');
+        if (entered === null) return;
+        var cleaned = cleanName(entered) || entered.trim();
+        if (cleaned) {
+            myName = cleaned;
+            lsSet(LS_NAME, myName);
+            lastSig = null;
+            lockedFinal = null;
+            computedFinal = null;
+            computedKey = '';
+            seenRacing = false;
+            stablePlace = null;
+            stablePolls = 0;
+            tick();
+        }
+    });
+
+    var originalTitle = document.title;
+    var lastSig = null;
+    var lockedFinal = null;
+    var seenRacing = false;     // own row was .status.racing this race
+    var stablePlace = null;     // candidate final place (number)
+    var stablePolls = 0;        // consecutive polls at stablePlace
+    var currentRaceKey = null;  // race id prefix from row data-id
+
+    function ordinal(n) {
+        var s = ['th', 'st', 'nd', 'rd'];
+        var v = n % 100;
+        return n + (s[(v - 20) % 10] || s[v] || s[0]);
+    }
+
+    function beep() {
+        if (!CONFIG.beep) return;
+        try {
+            var Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            var ctx = new Ctx();
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.frequency.value = 880;
+            gain.gain.value = 0.08;
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start();
+            osc.stop(ctx.currentTime + 0.25);
+            osc.onended = function () { ctx.close(); };
+        } catch (e) { /* autoplay policy — stay silent */ }
+    }
+
+    function notifyFinal(rankText, total, points, crashed) {
+        if (!CONFIG.notify || !('Notification' in window)) return;
+        if (Notification.permission !== 'granted') return;
+        try {
+            new Notification('Final place known: ' + rankText, {
+                body: rankText + ' / ' + total +
+                      (crashed ? '  💥 crashed' : '') +
+                      (points ? '  (+' + points + ' racing points)' : '')
+            });
+        } catch (e) { /* ignore */ }
+    }
+
+    function shouldAlert(crashed) {
+        if (CONFIG.alertOn === 'always') return true;
+        if (CONFIG.alertOn === 'crash') return !!crashed;
+        return false; // 'never'
+    }
+
+    function paint(rankText, total, extra, colour) {
+        rankSpan.textContent = rankText;
+        rankSpan.style.color = colour;
+        hud.style.borderLeftColor = colour;
+        totalSpan.textContent = total;
+        extraSpan.textContent = extra || '';
+        hud.style.display = 'flex';
+    }
+
+    function colourFor(rankNum, isFinal) {
+        if (!isFinal) return '#ffffff';
+        if (rankNum === 1) return '#ffd633';
+        if (rankNum === 2) return '#e0e4e8';
+        if (rankNum === 3) return '#e6994d';
+        return '#ffffff';
+    }
+
+    function rowName(row) {
+        var el = row.querySelector('.name span, .race-name, .name');
+        return el ? cleanName(el.textContent) || el.textContent.trim() : '';
+    }
+
+    function findMyRow(board, rows) {
+        if (myId) {
+            var byId = document.getElementById('lbr-' + myId);
+            if (byId && board.contains(byId)) return byId;
+        }
+        if (!myName) detectIdentity();
+        if (myName) {
+            for (var i = 0; i < rows.length; i++) {
+                if (rowName(rows[i]) === myName) return rows[i];
+            }
+        }
+        return null;
+    }
+
+    function resetRaceState() {
+        lastSig = null;
+        lockedFinal = null;
+        seenRacing = false;
+        stablePlace = null;
+        stablePolls = 0;
+    }
+
+    function lockFinal(rankNum, total, crashed) {
+        var rankText = ordinal(rankNum);
+        var sig = 'final|' + rankText + '|' + total;
+        if (sig === lastSig) return;
+        lastSig = sig;
+
+        // Official races: 3/2/1 racing points for 1st/2nd/3rd.
+        // Custom races pay no racing points — don't claim them there.
+        var isCustom = /tab=customrace/.test(location.search);
+        var points = (!isCustom && rankNum >= 1 && rankNum <= 3)
+            ? 4 - rankNum : 0;
+
+        lockedFinal = { rankText: rankText, total: total, points: points };
+        paint('🏁 ' + rankText, total,
+              (points ? '+' + points + ' pts' : '') + (crashed ? ' 💥' : ''),
+              crashed ? '#e05555' : colourFor(rankNum, true));
+        document.title = '🏁 ' + rankText + '/' + total +
+                         (crashed ? ' 💥' : '') + ' · ' + originalTitle;
+        if (shouldAlert(crashed)) {
+            beep();
+            notifyFinal(rankText, total, points, crashed);
+        }
+    }
+
+    function tick() {
+        var board = document.getElementById('leaderBoard');
+        if (!board) {
+            if (lastSig !== null || lockedFinal) {
+                resetRaceState();
+                currentRaceKey = null;
+                hud.style.display = 'none';
+                document.title = originalTitle;
+            }
+            return;
+        }
+
+        var rows = board.querySelectorAll('li[id^="lbr-"]');
+        // Keep only direct leaderboard rows if nested matches appear
+        var direct = [];
+        for (var i = 0; i < rows.length; i++) {
+            if (rows[i].parentNode === board) direct.push(rows[i]);
+        }
+        if (direct.length) rows = direct;
+        var total = rows.length;
+        if (!total) return;
+
+        // New race on the same board (row data-id is "<raceId>-<userId>"):
+        // clear any locked final / stability tracking from the last race.
+        var raceKey = '';
+        for (var r = 0; r < rows.length; r++) {
+            var did = rows[r].getAttribute && rows[r].getAttribute('data-id');
+            if (did && did.indexOf('-') !== -1) {
+                raceKey = did.slice(0, did.lastIndexOf('-'));
+                break;
+            }
+        }
+        if (raceKey && currentRaceKey && raceKey !== currentRaceKey) {
+            resetRaceState();
+            if (computedFinal && computedFinal.raceId !== raceKey) {
+                computedFinal = null;
+                computedKey = '';
+            }
+        }
+        if (raceKey) currentRaceKey = raceKey;
+
+        // Standalone computed final wins over DOM scraping.
+        if (computedFinal && !lockedFinal &&
+                (!computedFinal.raceId || !raceKey ||
+                 computedFinal.raceId === raceKey)) {
+            lockFinal(computedFinal.place, computedFinal.total,
+                      computedFinal.crashed);
+            return;
+        }
+        if (lockedFinal) return;
+
+        var myRow = findMyRow(board, rows);
+        if (!myRow) {
+            // Unknown racer: show a tappable prompt badge once per board
+            if (lastSig !== 'unknown') {
+                lastSig = 'unknown';
+                paint('?', total, 'tap: set name', '#e6994d');
+            }
+            return;
+        }
+
+        if (lockedFinal) return;
+
+        // Live place: .race-place when present (Torn's finished row, or
+        // another script's live results panel — either way it is the
+        // current place), else own row index in leaderboard order.
+        // NOTE: "(best: ...)" in .name-scroll means the predetermined
+        // result is known, not that the race clock has finished.
+        var placeEl = myRow.querySelector('.race-place');
+        var placeNum = placeEl ? parseInt(placeEl.textContent, 10) : NaN;
+        if (!(placeNum >= 1)) {
+            placeNum = 0;
+            for (var j = 0; j < rows.length; j++) {
+                if (rows[j] === myRow) { placeNum = j + 1; break; }
+            }
+        }
+        if (!placeNum) return;
+
+        var statusEl = myRow.querySelector('.status');
+        var statusClass = statusEl ? String(statusEl.className || '') : '';
+        var statusText = statusEl ? String(statusEl.textContent || '') : '';
+        var nameScroll = myRow.querySelector('.name-scroll');
+        var scrollText = nameScroll ? String(nameScroll.textContent || '') : '';
+        var isRacing = /(^|\s)racing(\s|$)/.test(statusClass);
+        var crashed = /crash/i.test(statusClass) || /crash/i.test(statusText) ||
+                      /\bcrashed\b/i.test(scrollText);
+        var finished = /finish|complete|done/i.test(statusClass) ||
+                       /finish|complete/i.test(statusText);
+
+        if (isRacing) seenRacing = true;
+
+        // Predetermined final: .name-scroll carries .race-place plus a
+        // total time / best lap, or "crashed" — race outcome is fixed
+        // once the race starts, so lock 🏁 predicted final immediately
+        // (competitions, Xanax timing on crash). This is NOT a claim
+        // the race has finished; notification says "Final place known".
+        var scrollPlaceEl = nameScroll ?
+            nameScroll.querySelector('.race-place') : null;
+        var scrollPlace = scrollPlaceEl ?
+            parseInt(scrollPlaceEl.textContent, 10) : NaN;
+        var hasResultData = /\d+:\d{2}\.\d+/.test(scrollText) ||
+                            /\(best:/.test(scrollText) ||
+                            /\bcrashed\b/i.test(scrollText);
+        var predictedFinal = scrollPlace >= 1 && hasResultData;
+
+        // Fallback final: row status finished/crashed, or no longer
+        // racing after having raced with place stable 3 polls.
+        var isFinal = predictedFinal;
+        if (!isFinal && !isRacing && (finished || crashed)) {
+            isFinal = true;
+        } else if (!isFinal && !isRacing && seenRacing) {
+            if (stablePlace === placeNum) stablePolls++;
+            else { stablePlace = placeNum; stablePolls = 1; }
+            if (stablePolls >= 3) isFinal = true;
+        } else if (isRacing && !predictedFinal) {
+            stablePlace = null;
+            stablePolls = 0;
+        }
+
+        if (isFinal) {
+            lockFinal(predictedFinal ? scrollPlace : placeNum, total,
+                      crashed || /\bcrashed\b/i.test(scrollText));
+            return;
+        }
+
+        var liveSig = 'live|' + placeNum + '|' + total + '|' +
+                      (crashed ? 'crash' : '');
+        if (liveSig === lastSig) return;
+        lastSig = liveSig;
+
+        paint(ordinal(placeNum), total, crashed ? '💥' : '',
+              colourFor(placeNum, false));
+        document.title = '[' + ordinal(placeNum) + '/' + total + '] ' +
+                         originalTitle;
+    }
+
+    detectIdentity();
+    tick();
+    setInterval(tick, CONFIG.pollMs);
+})();

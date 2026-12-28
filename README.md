@@ -1,0 +1,96 @@
+# Torn Race HUD (Lite) v1.2
+
+Free userscript by **Bad-R [2733604]**. MIT licensed.
+
+The racing leaderboard moves fast and the track canvas can slow down
+weak laptops and phones. This shows your place in a small fixed badge
+(and in the tab title on desktop) and hides the heavy bits.
+
+## Features
+
+- **Lite mode** — hides the track canvas, leaderboard car images, and
+  animations/transitions.
+- **Live place** — badge top-right, e.g. `3rd / 28`; desktop tab
+  title shows `[3rd/28]` so you can glance from another tab.
+- **🏁 Predicted final, standalone** — race outcomes are
+  predetermined once a race starts. No second script needed: this
+  script listens to the racing page's own data responses
+  (jQuery `ajaxComplete`, with fetch/XHR fallbacks), decodes the
+  interval data the page already received, and computes final
+  places itself — lap sums, best lap, total time, crashes for
+  incomplete interval data. Badge locks to `🏁 23rd / 69` with
+  podium colours. Useful in competitions and for timing a Xanax
+  if you crashed. It does **not** claim the race has finished —
+  the notification reads “Final place known: 23rd”.
+  Concept credit: Torn Racing Enhancements showed results can be
+  derived from this page data; this is a clean, independent
+  implementation, no code copied.
+- **Crash alert 💥** — immediate alert once when a crash is known.
+  Config `alertOn: 'crash'` (default) / `'always'` / `'never'`
+  controls beep + desktop notification.
+- **Official points** — shows `+3 / +2 / +1 pts` for top-3 official
+  finishes. Custom races pay no racing points, so none are claimed.
+- Tap/click the badge once to allow desktop notifications.
+- **Auto username** — detected from the page header/sidebar profile
+  link and cached in `localStorage` on your own device. Tap/click
+  the badge anytime to set or change it manually.
+- **Mobile-safe** — small badge, safe-area aware, works in TornPDA.
+
+## Trust / privacy
+
+- **No API key required or requested. Ever.**
+- **No network requests of its own.** It only reads responses the
+  racing page already received; nothing leaves your browser.
+- **Read-only display.** It reads the racing page you are already
+  viewing and changes how it looks. No clicking, joining, leaving,
+  or any automation.
+- Only storage: your racer name/ID in `localStorage`
+  (`tornRaceHud.username`, `tornRaceHud.userId`) on your device.
+- Single file, no `@require`, no GM-only APIs — read the code before
+  installing, it's short.
+
+## Install
+
+### Desktop (Tampermonkey / Violentmonkey)
+1. Install Tampermonkey or Violentmonkey.
+2. Create a new script and paste the contents of
+   `Torn_Race_HUD-1.2.user.js`, or install from the raw file link.
+3. Open the Raceway — the badge appears during a race.
+
+### TornPDA
+1. TornPDA → Settings → Advanced Browser Settings → Userscripts.
+2. Add a new script, paste the whole file, save/enable.
+3. Open the Raceway in TornPDA — badge appears top-right.
+   If your name isn't auto-detected, tap the badge and type it once.
+
+## Notes / caveats
+
+- Live place uses `.race-place` when present, else your row position
+  in the leaderboard order.
+- Predicted final is computed from page race data
+  (`raceData.cars` interval strings, `carInfo`, `trackData`,
+  `laps`, `timeData.status >= 3`). DOM `.name-scroll` results and
+  finished/crashed row status remain as fallbacks.
+- Beep/notification may need one interaction with the page first
+  (browser autoplay/permission rules).
+- If Torn changes the racing page DOM, the badge may stop updating;
+  report it and it can be fixed.
+
+## Changelog
+
+- **1.2** — standalone: computes predicted final itself from the
+  racing page's own data responses (ajaxComplete + fetch/XHR
+  fallback), no second script needed. Crash/points/lite/PDA/
+  auto-name kept. Concept credit to Torn Racing Enhancements;
+  clean independent implementation.
+
+- **1.1** — purpose clarified: know the predetermined final result
+  once the race starts. 🏁 predicted-final lock from
+  `.name-scroll` place + time/best/crashed, crash 💥 immediate alert,
+  notification “Final place known: X” (never “race finished” early),
+  `alertOn` config default `'crash'`.
+
+
+- **1.0.1** — fix false final: `(best: ...)`/`.race-place` from results or other scripts mid-race no longer locks final or notifies. Final only on finished/crashed row status, or non-racing status with place stable 3 polls. Live place now reads `.race-place` when present.
+
+- **1.0** — first public release: lite mode, live + final place, official points, TornPDA compatible, auto username + tap-to-set, mobile safe-area badge. No API key.
