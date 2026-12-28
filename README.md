@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.2
+# Torn Race HUD (Lite) v1.2.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -54,12 +54,15 @@ weak laptops and phones. This shows your place in a small fixed badge
 ### Desktop (Tampermonkey / Violentmonkey)
 1. Install Tampermonkey or Violentmonkey.
 2. Create a new script and paste the contents of
-   `Torn_Race_HUD-1.2.user.js`, or install from the raw file link.
+   `torn-race-hud.user.js`, or install from the raw file link.
 3. Open the Raceway — the badge appears during a race.
 
 ### TornPDA
 1. TornPDA → Settings → Advanced Browser Settings → Userscripts.
 2. Add a new script, paste the whole file, save/enable.
+   **Set Injection time = Start** — on End, Torn's race-data
+   response can fire before the script loads, leaving only live
+   place instead of 🏁 predicted final.
 3. Open the Raceway in TornPDA — badge appears top-right.
    If your name isn't auto-detected, tap the badge and type it once.
 
@@ -77,6 +80,14 @@ weak laptops and phones. This shows your place in a small fixed badge
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.2.1** — TornPDA final-place fix: `@run-at document-start`,
+  hooks installed immediately (jQuery retry 100ms, fetch/XHR incl.
+  JSON responses), UI deferred until `<body>` exists, runtime
+  page-scope guard (PDA @match is unreliable), late-injection scan
+  of existing inline/page data with no new requests. TornPDA users
+  must set **Injection time = Start**.
+
 
 - **1.2** — standalone: computes predicted final itself from the
   racing page's own data responses (ajaxComplete + fetch/XHR

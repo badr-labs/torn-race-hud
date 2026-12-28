@@ -1,18 +1,18 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.2
+// @version      1.2.1
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, and official racing points. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
 // @author       Bad-R [2733604]
 // @license      MIT
 // @match        https://www.torn.com/page.php?sid=racing*
 // @match        https://www.torn.com/loader.php?sid=racing*
 // @grant        none
-// @run-at       document-idle
+// @run-at       document-start
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.2 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.2.1 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -38,12 +38,21 @@
  *   set or change it manually.
  *
  * TornPDA: no @require, no GM_* APIs, manual <style> injection,
- * localStorage, polling — paste the whole file into TornPDA's
- * userscript editor.
+ * localStorage, polling. IMPORTANT: set Injection time = Start
+ * in TornPDA, otherwise the race-data response may fire before
+ * this script loads and only live place can be shown. Hooks are
+ * installed immediately at document-start; UI waits for <body>.
  */
 
 (function () {
     'use strict';
+
+    // TornPDA's @match handling is unreliable, so scope at runtime.
+    // Hooks below must install before Torn's first race-data request.
+    if (!/(^|\.)torn\.com$/i.test(location.hostname) ||
+            !/[?&]sid=racing(?:&|$)/.test(location.search)) return;
+    if (window.__tornRaceHudStarted) return;
+    window.__tornRaceHudStarted = true;
 
     var CONFIG = {
         liteMode: true,   // hide track canvas, car images, animations
@@ -229,8 +238,8 @@
     if (!hookJQuery()) {
         var jqTries = 0;
         var jqTimer = setInterval(function () {
-            if (hookJQuery() || ++jqTries > 30) clearInterval(jqTimer);
-        }, 1000);
+            if (hookJQuery() || ++jqTries > 300) clearInterval(jqTimer);
+        }, 100);
     }
 
     if (window.fetch && !window.__tornRaceHudFetchHooked) {
@@ -251,10 +260,20 @@
 
     if (window.XMLHttpRequest && !window.__tornRaceHudXhrHooked) {
         window.__tornRaceHudXhrHooked = true;
+        var nativeOpen = XMLHttpRequest.prototype.open;
         var nativeSend = XMLHttpRequest.prototype.send;
+        XMLHttpRequest.prototype.open = function () {
+            try { this.__tornRaceHudUrl = String(arguments[1] || ''); } catch (e) {}
+            return nativeOpen.apply(this, arguments);
+        };
         XMLHttpRequest.prototype.send = function () {
             this.addEventListener('load', function () {
-                try { tryParseRaceJson(this.responseText); } catch (e) {}
+                try {
+                    if (this.responseType === 'json') findRaceData(this.response, 0);
+                    else if (!this.responseType || this.responseType === 'text') {
+                        tryParseRaceJson(this.responseText);
+                    }
+                } catch (e) {}
             });
             return nativeSend.apply(this, arguments);
         };
@@ -378,7 +397,12 @@
     hud.appendChild(slashSpan);
     hud.appendChild(totalSpan);
     hud.appendChild(extraSpan);
-    document.body.appendChild(hud);
+    function mountHud() {
+        if (hud.parentNode) return;
+        if (document.body) document.body.appendChild(hud);
+        else document.addEventListener('DOMContentLoaded', mountHud, { once: true });
+    }
+    mountHud();
 
     hud.addEventListener('click', function () {
         if (CONFIG.notify && 'Notification' in window &&
@@ -657,7 +681,23 @@
                          originalTitle;
     }
 
-    detectIdentity();
-    tick();
+    function scanExistingPageData() {
+        // If injection was late, race data may already sit in an
+        // inline script / page global. Read-only, no new requests.
+        try {
+            var scripts = document.querySelectorAll('script:not([src])');
+            for (var i = 0; i < scripts.length; i++) {
+                var t = scripts[i].textContent || '';
+                if (t.indexOf('raceData') !== -1) tryParseRaceJson(t);
+            }
+        } catch (e) {}
+        ['raceData', 'racingData', '__INITIAL_STATE__'].forEach(function (k) {
+            try { if (window[k]) findRaceData(window[k], 0); } catch (e) {}
+        });
+    }
+    function boot() { mountHud(); detectIdentity(); scanExistingPageData(); tick(); }
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else boot();
     setInterval(tick, CONFIG.pollMs);
 })();
