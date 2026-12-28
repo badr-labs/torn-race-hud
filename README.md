@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.3.2
+# Torn Race HUD (Lite) v1.3.3
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -89,6 +89,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
+- **1.3.3** — SPA re-entry fix: returning stats → race reapplies lite hiding (MutationObserver + DOM-presence gate, no refresh).
 - **1.3.2** — lite hiding/HUD scoped to the active race view only
   (`#leaderBoard` present, not `tab=stats`/`log`/etc.); leaving the
   race view removes the lite style, hides the HUD, and restores the

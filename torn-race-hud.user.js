@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.3.2
+// @version      1.3.3
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, and official racing points. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.3.2 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.3.3 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -379,7 +379,11 @@
         return m ? decodeURIComponent(m[1]).toLowerCase() : '';
     }
     function isActiveRaceView(board) {
-        return !!board && !NON_RACE_TABS[currentTab()];
+        // SPA return from stats/log can leave a stale tab= param while
+        // the live board/canvas are back in the DOM — DOM wins. Stats
+        // has neither board nor canvas, so it stays unhidden.
+        if (board || document.getElementById('raceCanvas')) return true;
+        return false;
     }
 
     /* ---------- Lite mode (style attached only in active race view) ---------- */
@@ -404,7 +408,7 @@
     ].join('\n');
     function setLiteActive(active) {
         if (active) {
-            if (!liteStyle.parentNode) {
+            if (!document.contains(liteStyle)) {
                 (document.head || document.documentElement)
                     .appendChild(liteStyle);
             }
@@ -732,4 +736,38 @@
         document.addEventListener('DOMContentLoaded', boot, { once: true });
     } else boot();
     setInterval(tick, CONFIG.pollMs);
+    // SPA re-entry: stats -> race swaps DOM without reload. Watch for
+    // board/canvas/track nodes appearing/disappearing and re-tick fast
+    // (debounced); 1s tick remains the backstop.
+    var tickQueued = false;
+    function queueTick() {
+        if (tickQueued) return; tickQueued = true;
+        setTimeout(function () { tickQueued = false; tick(); }, 50);
+    }
+    function nodeRelevant(n) {
+        if (!n || n.nodeType !== 1) return false;
+        if (n.id === 'leaderBoard' || n.id === 'raceCanvas' ||
+            n.id === 'torn-race-final-hud' || n.id === 'torn-race-hud-lite')
+            return n.id !== 'torn-race-final-hud' &&
+                   n.id !== 'torn-race-hud-lite';
+        var c = ' ' + (n.className || '') + ' ';
+        if (/ (tracks|track-wrap|drivers-list) /.test(c)) return true;
+        return !!(n.querySelector &&
+            n.querySelector('#leaderBoard, #raceCanvas, .tracks, .track-wrap'));
+    }
+    try {
+        new MutationObserver(function (muts) {
+            for (var i = 0; i < muts.length; i++) {
+                var nodes = muts[i].addedNodes, j;
+                for (j = 0; j < nodes.length; j++)
+                    if (nodeRelevant(nodes[j])) return queueTick();
+                nodes = muts[i].removedNodes;
+                for (j = 0; j < nodes.length; j++)
+                    if (nodeRelevant(nodes[j])) return queueTick();
+            }
+        }).observe(document.documentElement,
+                   { childList: true, subtree: true });
+    } catch (e) {}
+    window.addEventListener('popstate', queueTick);
+    window.addEventListener('hashchange', queueTick);
 })();
