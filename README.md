@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.2.1
+# Torn Race HUD (Lite) v1.2.2
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -66,6 +66,13 @@ weak laptops and phones. This shows your place in a small fixed badge
 3. Open the Raceway in TornPDA — badge appears top-right.
    If your name isn't auto-detected, tap the badge and type it once.
 
+> **Updating:** v1.2.2 adds `@updateURL` / `@downloadURL`, but
+> TornPDA won't auto-update a copy installed before those existed.
+> Manually update/reinstall **once** from
+> https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
+> (keep Injection time = Start); after that, PDA's update check
+> can pick up new versions automatically.
+
 ## Notes / caveats
 
 - Live place uses `.race-place` when present, else your row position
@@ -80,6 +87,10 @@ weak laptops and phones. This shows your place in a small fixed badge
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.2.2** — auto-update: added `@updateURL` and `@downloadURL`
+  (raw GitHub). TornPDA users on ≤1.2.1 must manually
+  update/reinstall once; auto update checks work after that.
 
 - **1.2.1** — TornPDA final-place fix: `@run-at document-start`,
   hooks installed immediately (jQuery retry 100ms, fetch/XHR incl.
