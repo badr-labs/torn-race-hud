@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.7
+# Torn Race HUD (Lite) v1.7.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -109,7 +109,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
-- **1.7** — final polish/perf pass: identical race-data polls no longer recompute all results (biggest cost on weak laptops/phones), fetch/XHR hooks only inspect Torn page/loader traffic instead of cloning every response, MutationObserver ignores leaderboard-internal churn, HUD/title/extras DOM writes only when something actually changes, picker options rebuilt only when race/inputs change, racer-name cache per race. Fixes: tab title no longer loses Torn's own title when captured empty at document-start, stale last-race results cleared on race change (watch/CSV), canvas-only/empty-board guards, trailing-comma interval data tolerated, leave-penalty accepts epoch or seconds-remaining, skill daily baseline uses local date, speed smoothed. Visual: glass panel (blur), softer border/radius, button hover/active, input focus ring, bigger ⚙ tap target, reduced-motion respect, mobile max-width.
+- **1.7.1** — rollback: v1.7 was broken, restored v1.6 code exactly (version bumped so auto-update pulls the rollback).
 
 - **1.6** — 👁 watch another racer: search/select picker from computed results, live + 🏁 predicted final (💥 crash) shown alongside yours, remembered across races (`not in race` when absent), ✕ to clear. Extras panel now persistent — expanded by default, expanded/collapsed choice remembered in `localStorage`.
 

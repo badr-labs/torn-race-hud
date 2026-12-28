@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.7
+// @version      1.7.1
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.7 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.7.1 (rollback to v1.6) — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -75,7 +75,7 @@
         alertOn: 'crash',
         beep: true,       // beep with the alert above (desktop)
         notify: true,     // desktop notification with alert (tap HUD to allow)
-        pollMs: 1000      // 1s poll; renders/title only written on change
+        pollMs: 1000      // cheap 1s poll; PDA-friendly, no MutationObserver
     };
 
     var LS_NAME = 'tornRaceHud.username';
@@ -112,7 +112,6 @@
         var parts = text.split(',');
         var values = [];
         for (var i = 0; i < parts.length; i++) {
-            if (parts[i] === '') continue; // trailing comma
             var v = parseFloat(parts[i]);
             if (!isFinite(v)) return null;
             values.push(v);
@@ -229,7 +228,7 @@
 
     function updateUserStats(data){
         if(!data||!data.user) return;
-        var d=new Date(), today=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+        var u=data.user, today=new Date().toISOString().slice(0,10);
         function track(key,val){
             if(val==null||!isFinite(Number(val))) return null;
             val=Number(val);
@@ -245,9 +244,6 @@
         userStats={skill:track('tornRaceHud.skill',u.racinglevel)};
         if(u.leavepenalty!=null&&isFinite(Number(u.leavepenalty))){
             leavePenalty=Number(u.leavepenalty);
-            // Tolerate either epoch seconds or seconds-remaining.
-            if(leavePenalty>0&&leavePenalty<1e9)
-                leavePenalty=Math.floor(Date.now()/1000)+leavePenalty;
             clearTimeout(penaltyTimer);
             var ms=leavePenalty*1000-Date.now();
             if(ms>0&&ms<86400000) penaltyTimer=setTimeout(function(){
@@ -259,19 +255,8 @@
         if(u.playername&&u.playername!==myName){myName=u.playername;lsSet(LS_NAME,myName);}
     }
 
-    var lastDataKey = '';
     function handleRaceData(data) {
         updateUserStats(data);
-        if (data && data.raceData && data.timeData && data.timeData.status >= 3) {
-            var dk = String(data.raceID) + '|' + data.timeData.status + '|' +
-                     (data.timeData.timeEnded || '') + '|' + data.laps + '|' +
-                     Object.keys(data.raceData.cars || {}).length;
-            if (dk === lastDataKey && lastComputed) {
-                if (!computedFinal) repickComputedFinal();
-                return;
-            }
-            lastDataKey = dk;
-        }
         var computed = computeResults(data);
         if (!computed) return;
         lastComputed = computed;
@@ -332,22 +317,15 @@
         try { handleRaceData(JSON.parse(text)); } catch (e) { /* not JSON */ }
     }
 
-    function findRaceData(obj, depth, budget) {
+    function findRaceData(obj, depth) {
         if (!obj || typeof obj !== 'object' || depth > 4) return;
         if (obj.raceData && obj.timeData) { handleRaceData(obj); return; }
         if (obj.user && (obj.user.racinglevel!=null||obj.user.leavepenalty!=null)) updateUserStats(obj);
-        budget = budget || { n: 200 }; // never walk a huge payload
         for (var k in obj) {
-            if (--budget.n < 0) return;
-            if (Object.prototype.hasOwnProperty.call(obj, k) &&
-                    obj[k] && typeof obj[k] === 'object') {
-                findRaceData(obj[k], depth + 1, budget);
+            if (Object.prototype.hasOwnProperty.call(obj, k)) {
+                findRaceData(obj[k], depth + 1);
             }
         }
-    }
-    function isRaceUrl(url) {
-        // Only inspect Torn page/loader traffic, not every request.
-        return !url || /racing|loader\.php|page\.php/i.test(url);
     }
 
     /* Hook the page's own data traffic (read-only). jQuery
@@ -379,9 +357,6 @@
         var nativeFetch = window.fetch;
         window.fetch = function () {
             var promise = nativeFetch.apply(this, arguments);
-            var reqUrl = '';
-            try { reqUrl = String((arguments[0] && arguments[0].url) || arguments[0] || ''); } catch (e) {}
-            if (!isRaceUrl(reqUrl)) return promise;
             try {
                 promise.then(function (response) {
                     try {
@@ -403,7 +378,6 @@
         };
         XMLHttpRequest.prototype.send = function () {
             this.addEventListener('load', function () {
-                if (!isRaceUrl(this.__tornRaceHudUrl)) return;
                 try {
                     if (this.responseType === 'json') findRaceData(this.response, 0);
                     else if (!this.responseType || this.responseType === 'text') {
@@ -489,6 +463,15 @@
      * for their own content — hiding those broke track statistics
      * on tab=stats. The 1s tick re-checks, so SPA tab switches
      * remove the style / hide the HUD and restore the page. */
+    var NON_RACE_TABS = {
+        stats: 1, log: 1, logs: 1, history: 1, records: 1,
+        garage: 1, car: 1, cars: 1, upgrades: 1, enlist: 1,
+        create: 1, custom: 1, events: 1, calendar: 1
+    };
+    function currentTab() {
+        var m = /[?&]tab=([^&]*)/.exec(location.search || '');
+        return m ? decodeURIComponent(m[1]).toLowerCase() : '';
+    }
     function isVisibleEl(el) {
         if (!el) return false;
         // URL does not change between stats/race, and Torn may keep
@@ -516,15 +499,6 @@
         '#torn-race-final-hud {',
         '  top: calc(10px + env(safe-area-inset-top, 0px)) !important;',
         '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
-        '  max-width: min(270px, 88vw);',
-        '  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);',
-        '}',
-        '#torn-race-final-hud button { transition: background .15s ease; }',
-        '#torn-race-final-hud button:hover { background: #3a3a3c !important; }',
-        '#torn-race-final-hud button:active { background: #48484a !important; }',
-        '#torn-race-final-hud input:focus { border-color: #69a832 !important; }',
-        '@media (prefers-reduced-motion: reduce) {',
-        '  #torn-race-final-hud * { transition: none !important; }',
         '}',
         '@media (max-width: 600px) {',
         '  #torn-race-final-hud { font-size: 14px !important;',
@@ -547,8 +521,8 @@
     hud.id = 'torn-race-final-hud';
     hud.style.cssText = [
         'position:fixed', 'top:14px', 'right:14px', 'z-index:999999',
-        'padding:9px 14px', 'border-radius:10px',
-        'background:rgba(24,24,27,0.92)', 'border:1px solid rgba(255,255,255,0.10)',
+        'padding:8px 14px', 'border-radius:6px',
+        'background:#1f1f1f', 'border:1px solid #3a3a3a',
         'border-left:4px solid #69a832',
         'box-shadow:0 3px 10px rgba(0,0,0,0.65)',
         'color:#eeeeee', 'display:none', 'align-items:baseline',
@@ -568,12 +542,12 @@
     var finalLabel=document.createElement('span'); finalLabel.textContent='FINAL'; finalLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
     var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;';
     var gear=document.createElement('span'); gear.textContent='⚙'; gear.title='Set/change racer name';
-    gear.style.cssText='position:absolute;top:1px;right:3px;font-size:11px;color:#8a8a8e;cursor:pointer;padding:6px;opacity:.75;line-height:1;';
+    gear.style.cssText='position:absolute;top:3px;right:6px;font-size:10px;color:#6e6e73;cursor:pointer;padding:2px;opacity:.7;';
     hud.style.position='fixed'; hud.style.paddingLeft='16px'; hud.style.paddingRight='18px';
     liveLine.appendChild(liveLabel); liveLine.appendChild(liveVal);
     finalLine.appendChild(finalLabel); finalLine.appendChild(finalVal);
     var accent=document.createElement('div');
-    accent.style.cssText='position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#69a832;transition:background .3s ease;';
+    accent.style.cssText='position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#69a832;';
     var timeLine=document.createElement('div');
     timeLine.style.cssText='display:none;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9a9aa0;text-align:right;letter-spacing:.02em;';
     var watchLine=document.createElement('div');
@@ -640,7 +614,6 @@
     watchRow.appendChild(watchIcon); watchRow.appendChild(watchInput);
     watchRow.appendChild(watchList); watchRow.appendChild(watchClear);
     var watchOptionsSig='';
-    var optionsKey='';
     function refreshWatchOptions(names){
         // names: [{name,place,crashed}] — skip rebuild while typing
         if(document.activeElement===watchInput) return;
@@ -658,7 +631,7 @@
         watchName=name||''; watchId=id||'';
         lsSet(LS_WATCH,watchName); lsSet(LS_WATCH_ID,watchId);
         watchInput.value=watchName;
-        watchLive=null; lastRenderSig=null; renderHud();
+        watchLive=null; renderHud();
         if(typeof tick==='function') tick();
     }
     function commitWatchInput(){
@@ -695,11 +668,10 @@
     applyExpanded();
     expandBtn.addEventListener('click',function(e){e.stopPropagation();expanded=!expanded;
         lsSet(LS_EXPANDED,expanded?'1':'0');
-        applyExpanded(); lastRenderSig=null; renderHud();});
+        applyExpanded(); renderExtra();});
     expandBtn.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
     hud.appendChild(extraBox); hud.appendChild(expandBtn);
     function signed(n,dec){ return (n>0?'+':'')+n.toFixed(dec); }
-    var lastExtraHtml=null;
     function renderExtra(){
         if(!expanded) return;
         var rows=[];
@@ -711,8 +683,7 @@
         var ms=leavePenalty*1000-Date.now();
         if(ms>0) rows.push('⏳ Official race at '+new Date(leavePenalty*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+
                            ' ('+Math.ceil(ms/60000)+' min)');
-        var html=rows.length?rows.join('<br>'):'<span style="color:#8a8a8e">Waiting for race data…</span>';
-        if(html!==lastExtraHtml){ lastExtraHtml=html; extraLines.innerHTML=html; }
+        extraLines.innerHTML=rows.length?rows.join('<br>'):'<span style="color:#8a8a8e">Waiting for race data…</span>';
     }
 
     function mountHud() {
@@ -734,7 +705,7 @@
         if (!cleaned || cleaned === myName) { renderHud(); return; } // same/empty: preserve
         myName = cleaned;
         lsSet(LS_NAME, myName);
-        lastSig = null; lastRenderSig = null;
+        lastSig = null;
         // Re-pick final from cached race results; never discard it.
         if (!repickComputedFinal()) { /* keep old lockedFinal until new data */ }
         else { lockedFinal = null; finalState = null; }
@@ -748,18 +719,8 @@
     ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ hud.addEventListener(ev,function(){ clearTimeout(pressTimer); }); });
     hud.addEventListener('click', function(e){ e.stopPropagation(); });
 
-    var originalTitle = '';
-    var lastTitle = null;
-    function setTitle(t) {
-        if (!originalTitle && document.title &&
-                !/^(🏁|\[\d+(?:st|nd|rd|th)\/)/.test(document.title))
-            originalTitle = document.title;
-        if (t === lastTitle) return;
-        lastTitle = t;
-        document.title = t;
-    }
+    var originalTitle = document.title;
     function restoreTitle() {
-        lastTitle = null;
         if (!/^(🏁|\[\d+(?:st|nd|rd|th)\/)/.test(document.title)) return;
         // originalTitle can be empty at document-start; then just
         // strip our prefix and keep Torn's own title text.
@@ -786,7 +747,6 @@
             var Ctx = window.AudioContext || window.webkitAudioContext;
             if (!Ctx) return;
             var ctx = new Ctx();
-            if (ctx.state === 'suspended') ctx.resume();
             var osc = ctx.createOscillator();
             var gain = ctx.createGain();
             osc.frequency.value = 880;
@@ -839,15 +799,7 @@
         }
         watchLine.style.display='flex';
     }
-    var lastRenderSig=null;
     function renderHud(){
-        var sig=[liveState&&liveState.place,liveState&&liveState.total,liveState&&liveState.crashed,
-                 finalState&&finalState.place,finalState&&finalState.total,finalState&&finalState.crashed,
-                 finalState&&finalState.totalTime,finalState&&finalState.bestLap,finalState&&finalState.crashLap,
-                 watchName,watchLive&&watchLive.place,watchLive&&watchLive.crashed,
-                 lastComputed&&lastComputed.raceId,expanded].join('|');
-        if(sig===lastRenderSig && hud.style.display==='flex'){ renderExtra(); return; }
-        lastRenderSig=sig;
         liveVal.textContent = liveState ? ordinal(liveState.place)+' / '+liveState.total+(liveState.crashed?' 💥':'') : '—';
         liveVal.style.color = liveState && liveState.crashed ? '#ff6b5e' : '#f2f2f2';
         if(finalState){
@@ -866,9 +818,7 @@
     }
     function paint(rankText,total,extra,colour){ // unknown badge
         liveVal.textContent=rankText+' / '+total; liveVal.style.color=colour;
-        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d';
-        timeLine.style.display='none'; lastRenderSig=null;
-        renderWatch(); hud.style.display='flex';
+        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; renderWatch(); hud.style.display='flex';
     }
 
     function colourFor(rankNum, isFinal) {
@@ -879,13 +829,9 @@
         return '#ffffff';
     }
 
-    var nameByRowId = {};
     function rowName(row) {
-        if (row.id && nameByRowId[row.id]) return nameByRowId[row.id];
         var el = row.querySelector('.name span, .race-name, .name');
-        var n = el ? cleanName(el.textContent) || el.textContent.trim() : '';
-        if (n && row.id) nameByRowId[row.id] = n;
-        return n;
+        return el ? cleanName(el.textContent) || el.textContent.trim() : '';
     }
 
     function findMyRow(board, rows) {
@@ -907,14 +853,14 @@
         lockedFinal = null;
         seenRacing = false;
         stablePlace = null;
-        stablePolls = 0; liveState=null; finalState=null; watchLive=null; watchOptionsSig=''; lastRenderSig=null; nameByRowId={}; optionsKey='';
+        stablePolls = 0; liveState=null; finalState=null; watchLive=null; watchOptionsSig='';
     }
 
     function lockFinal(rankNum,total,crashed,extra){ extra=extra||{};
         var already=lockedFinal&&lockedFinal.place===rankNum&&lockedFinal.total===total&&lockedFinal.crashed===!!crashed;
         lockedFinal={place:rankNum,total:total,crashed:!!crashed,totalTime:extra.totalTime!=null?extra.totalTime:(lockedFinal&&lockedFinal.totalTime),bestLap:extra.bestLap!=null?extra.bestLap:(lockedFinal&&lockedFinal.bestLap),crashLap:extra.crashLap!=null?extra.crashLap:(lockedFinal&&lockedFinal.crashLap)};
         finalState=lockedFinal; renderHud();
-        setTitle('🏁 '+ordinal(rankNum)+'/'+total+(crashed?' 💥':'')+(originalTitle?' · '+originalTitle:''));
+        document.title='🏁 '+ordinal(rankNum)+'/'+total+(crashed?' 💥':'')+' · '+originalTitle;
         if(!already&&shouldAlert(crashed)){ beep(); notifyFinal(ordinal(rankNum),total,crashed); }
     }
 
@@ -931,7 +877,6 @@
             return;
         }
         setLiteActive(true);
-        if (!board) { hud.style.display = 'none'; return; }
 
         var rows = board.querySelectorAll('li[id^="lbr-"]');
         // Keep only direct leaderboard rows if nested matches appear
@@ -941,7 +886,7 @@
         }
         if (direct.length) rows = direct;
         var total = rows.length;
-        if (!total) { hud.style.display = 'none'; return; }
+        if (!total) return;
 
         // New race on the same board (row data-id is "<raceId>-<userId>"):
         // clear any locked final / stability tracking from the last race.
@@ -958,10 +903,6 @@
             if (computedFinal && computedFinal.raceId !== raceKey) {
                 computedFinal = null;
                 computedKey = '';
-            }
-            if (lastComputed && lastComputed.raceId !== raceKey) {
-                lastComputed = null;
-                lastDataKey = '';
             }
         }
         if (raceKey) currentRaceKey = raceKey;
@@ -991,18 +932,14 @@
                 }
             }
         }
-        var optKey=raceKey+'|'+(lastComputed?lastComputed.raceId+':'+lastComputed.total:'dom')+'|'+myName+'|'+total;
-        if(optKey!==optionsKey){
-            optionsKey=optKey;
-            if(lastComputed&&(!lastComputed.raceId||!raceKey||lastComputed.raceId===raceKey)){
-                refreshWatchOptions(filterResults(lastComputed.results,'',myName)
-                    .map(function(r){return {name:r.name,place:r.place,crashed:r.crashed};}));
-            } else {
-                var domNames=[];
-                for(var d=0;d<rows.length;d++){ var dn=rowName(rows[d]);
-                    if(dn&&dn!==myName) domNames.push({name:dn}); }
-                refreshWatchOptions(domNames);
-            }
+        if(lastComputed&&(!lastComputed.raceId||!raceKey||lastComputed.raceId===raceKey)){
+            refreshWatchOptions(filterResults(lastComputed.results,'',myName)
+                .map(function(r){return {name:r.name,place:r.place,crashed:r.crashed};}));
+        } else {
+            var domNames=[];
+            for(var d=0;d<rows.length;d++){ var dn=rowName(rows[d]);
+                if(dn&&dn!==myName) domNames.push({name:dn}); }
+            refreshWatchOptions(domNames);
         }
 
         // Speed / completion / lap from DOM (no API): completion delta
@@ -1022,8 +959,7 @@
                    isFinite(lenMi)&&isFinite(lapsN)&&comp>=speedState.lastCompletion){
                     var mph=(comp-speedState.lastCompletion)/100*lapsN*lenMi/
                             ((nowMs-speedState.lastAt)/3600000);
-                    if(isFinite(mph)&&mph>=0&&mph<400)
-                        speedState.mph=speedState.mph==null?mph:speedState.mph*0.6+mph*0.4;
+                    if(isFinite(mph)&&mph>=0&&mph<400) speedState.mph=mph;
                 }
                 speedState.lastCompletion=comp; speedState.lastAt=nowMs;
                 speedState.completion=comp;
@@ -1094,7 +1030,7 @@
         liveState={place:placeNum,total:total,crashed:crashed};
         if(isFinal) lockFinal(predictedFinal?scrollPlace:placeNum,total,crashed||/crashed/i.test(scrollText));
         else renderHud();
-        if(!lockedFinal) setTitle('['+ordinal(placeNum)+'/'+total+']'+(originalTitle?' '+originalTitle:''));
+        if(!lockedFinal) document.title='['+ordinal(placeNum)+'/'+total+'] '+originalTitle;
     }
 
     function scanExistingPageData() {
@@ -1138,9 +1074,6 @@
     try {
         new MutationObserver(function (muts) {
             for (var i = 0; i < muts.length; i++) {
-                var t = muts[i].target;
-                if (t && t.closest && t.closest('#leaderBoard, #torn-race-final-hud'))
-                    continue;
                 var nodes = muts[i].addedNodes, j;
                 for (j = 0; j < nodes.length; j++)
                     if (nodeRelevant(nodes[j])) return queueTick();
