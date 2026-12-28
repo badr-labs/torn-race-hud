@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Race HUD — Install</title><style>body{font-family:system-ui,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;line-height:1.55;color:#111;background:#fff}h1{margin-bottom:4px}.sub{color:#555}.btn{display:block;text-align:center;background:#0a7d33;color:#fff;font-size:1.3rem;font-weight:700;padding:18px;border-radius:12px;text-decoration:none;margin:24px 0}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;word-break:break-all}ol li,ul li{margin:8px 0}.note{background:#fff8e1;border:1px solid #e6c200;padding:12px;border-radius:8px}@media(prefers-color-scheme:dark){body{background:#111;color:#eee}.sub{color:#aaa}code{background:#222}.note{background:#2a2400}}</style></head><body>
+<h1>Race HUD</h1><p class="sub">A lighter Torn racing page by Bad-R [2733604]. Free, MIT licensed. No API key.</p>
+<p>The racing page is heavy. The track canvas and the animations are what make weaker laptops and phones stutter, and the leaderboard is hard to read while a race is running. This is a small HUD that hides the heavy parts and keeps your place in one corner.</p>
+<a class="btn" href="https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js">⬇ Install Race HUD</a>
+<h2>What it does</h2>
+<ul>
+<li>Hides the track canvas and animations, so the page itself stops stuttering.</li>
+<li>A fixed badge in the corner with your live place, and your final place and total time once the race result is locked.</li>
+<li>Best lap, crash lap, speed, and the leave-penalty countdown.</li>
+<li>Race log link, playback, CSV export, and a picker to watch another racer.</li>
+</ul>
+<p>How it gets the numbers: it reads the race data the page already loaded. No API key, no extra requests, nothing sent anywhere, and nothing automated — it never clicks, joins or leaves anything for you.</p>
+<p class="note">Worth being plain about: once a race starts the result is already fixed, and those numbers are in the page you are looking at. The HUD reads them and shows your place. You still have to wait for the race to finish, and you cannot leave or change cars, so it does not change anything you can act on.</p>
+<h2>Desktop (Tampermonkey / Violentmonkey)</h2>
+<ol>
+<li>Install <a href="https://www.tampermonkey.net/">Tampermonkey</a> or Violentmonkey for your browser.</li>
+<li>Click the big Install button above — your script manager opens an install page.</li>
+<li>Click <b>Install</b>.</li>
+<li>Open the Raceway and start a race — the badge appears top-right. If your name isn't auto-detected, tap the badge and type it once.</li>
+</ol>
+<h2>Mobile (TornPDA)</h2>
+<ol>
+<li>In TornPDA: Settings → Advanced Browser Settings → Userscripts.</li>
+<li>Add a new script, paste the whole file from <code>https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js</code>, save and enable it.</li>
+<li>Set <b>Injection time = Start</b> — this step matters, or it won't run in time.</li>
+<li>Open the Raceway in TornPDA; the badge appears top-right. If your name isn't auto-detected, tap the badge and type it once.</li>
+</ol>
+<h2>Credit</h2>
+<p class="sub">The idea of showing race results on the racing page comes from “Torn: Racing enhancements” by Lugburz, later maintained by LtCabel, with Reshula's help on PDA compatibility. No code was copied from it; this is a separate, much smaller display with a different job. MIT licensed.</p>
+</body></html>
