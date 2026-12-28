@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.3.3
+# Torn Race HUD (Lite) v1.3.4
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -29,8 +29,6 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **Crash alert 💥** — immediate alert once when a crash is known.
   Config `alertOn: 'crash'` (default) / `'always'` / `'never'`
   controls beep + desktop notification.
-- **Official points** — shows `+3 / +2 / +1 pts` for top-3 official
-  finishes. Custom races pay no racing points, so none are claimed.
 - Tap/click the badge once to allow desktop notifications.
 - **Auto username** — detected from the page header/sidebar profile
   link and cached in `localStorage` on your own device. Tap/click
@@ -89,6 +87,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
+- **1.3.4** — removed official points display for a cleaner panel.
 - **1.3.3** — SPA re-entry fix: returning stats → race reapplies lite hiding (MutationObserver + DOM-presence gate, no refresh).
 - **1.3.2** — lite hiding/HUD scoped to the active race view only
   (`#leaderBoard` present, not `tab=stats`/`log`/etc.); leaving the

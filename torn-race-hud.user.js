@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.3.3
+// @version      1.3.4
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
-// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, and official racing points. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
+// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
 // @author       Bad-R [2733604]
 // @license      MIT
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.3.3 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.3.4 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -526,14 +526,13 @@
         } catch (e) { /* autoplay policy — stay silent */ }
     }
 
-    function notifyFinal(rankText, total, points, crashed) {
+    function notifyFinal(rankText, total, crashed) {
         if (!CONFIG.notify || !('Notification' in window)) return;
         if (Notification.permission !== 'granted') return;
         try {
             new Notification('Final place known: ' + rankText, {
                 body: rankText + ' / ' + total +
-                      (crashed ? '  💥 crashed' : '') +
-                      (points ? '  (+' + points + ' racing points)' : '')
+                      (crashed ? '  💥 crashed' : '')
             });
         } catch (e) { /* ignore */ }
     }
@@ -549,7 +548,7 @@
         liveVal.textContent = liveState ? ordinal(liveState.place)+' / '+liveState.total+(liveState.crashed?' 💥':'') : '—';
         liveVal.style.color = liveState && liveState.crashed ? '#e05555' : '#fff';
         if(finalState){
-            finalVal.textContent='🏁 '+ordinal(finalState.place)+' / '+finalState.total+(finalState.points?' +'+finalState.points+' pts':'')+(finalState.crashed?' 💥':'');
+            finalVal.textContent='🏁 '+ordinal(finalState.place)+' / '+finalState.total+(finalState.crashed?' 💥':'');
             finalVal.style.color=finalState.crashed?'#e05555':colourFor(finalState.place,true);
             hud.style.borderLeftColor=finalVal.style.color;
         } else { finalVal.textContent='—'; finalVal.style.color='#888'; hud.style.borderLeftColor='#69a832'; }
@@ -596,13 +595,11 @@
     }
 
     function lockFinal(rankNum,total,crashed){
-        var isCustom=/tab=customrace/.test(location.search);
-        var points=(!isCustom&&rankNum>=1&&rankNum<=3)?4-rankNum:0;
         var already=lockedFinal&&lockedFinal.place===rankNum&&lockedFinal.total===total&&lockedFinal.crashed===!!crashed;
-        lockedFinal={place:rankNum,total:total,points:points,crashed:!!crashed};
+        lockedFinal={place:rankNum,total:total,crashed:!!crashed};
         finalState=lockedFinal; renderHud();
         document.title='🏁 '+ordinal(rankNum)+'/'+total+(crashed?' 💥':'')+' · '+originalTitle;
-        if(!already&&shouldAlert(crashed)){ beep(); notifyFinal(ordinal(rankNum),total,points,crashed); }
+        if(!already&&shouldAlert(crashed)){ beep(); notifyFinal(ordinal(rankNum),total,crashed); }
     }
 
     function tick() {
