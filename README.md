@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.3.1
+# Torn Race HUD (Lite) v1.3.2
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -9,7 +9,8 @@ weak laptops and phones. This shows your place in a small fixed badge
 ## Features
 
 - **Lite mode** — hides the track canvas, leaderboard car images, and
-  animations/transitions.
+  animations/transitions. Active only on the live race view
+  (leaderboard on screen); stats/log/other racing tabs are untouched.
 - **Live place** — badge top-right, e.g. `3rd / 28`; desktop tab
   title shows `[3rd/28]` so you can glance from another tab.
 - **🏁 Predicted final, standalone** — race outcomes are
@@ -88,6 +89,11 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
+- **1.3.2** — lite hiding/HUD scoped to the active race view only
+  (`#leaderBoard` present, not `tab=stats`/`log`/etc.); leaving the
+  race view removes the lite style, hides the HUD, and restores the
+  tab title, so track statistics and other racing tabs render
+  normally. Returning to the race re-shows the locked final.
 - **1.3.1** — gear/name prompt no longer breaks final: cancel, empty, or same name preserves locked final; a changed name re-picks final from cached race results, no refresh needed.
 - **1.3** — two-line Live/Final HUD; accidental tap does nothing, name via ⚙/long-press.
 - **1.2.2** — auto-update: added `@updateURL` and `@downloadURL`

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.3.1
+// @version      1.3.2
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, and official racing points. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.3.1 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.3.2 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -362,25 +362,55 @@
         return !!myName;
     }
 
-    /* ---------- Lite mode ---------- */
-    if (CONFIG.liteMode) {
-        var style = document.createElement('style');
-        style.id = 'torn-race-hud-lite';
-        style.textContent = [
-            '#raceCanvas, .tracks, .track-wrap { display: none !important; }',
-            '#leaderBoard .car img { display: none !important; }',
-            '#leaderBoard *, .drivers-list *, .track-info-wrap * {',
-            '  transition: none !important; animation: none !important; }',
-            '#torn-race-final-hud {',
-            '  top: calc(10px + env(safe-area-inset-top, 0px)) !important;',
-            '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
-            '}',
-            '@media (max-width: 600px) {',
-            '  #torn-race-final-hud { font-size: 14px !important;',
-            '    padding: 6px 10px !important; max-width: 55vw; }',
-            '}'
-        ].join('\n');
-        (document.head || document.documentElement).appendChild(style);
+    /* ---------- Active-race-view scope ----------
+     * Lite hiding + HUD apply ONLY on the live race view: a
+     * #leaderBoard on screen and not a non-race tab. Other racing
+     * tabs (stats, log, ...) reuse classes like .tracks/.track-wrap
+     * for their own content — hiding those broke track statistics
+     * on tab=stats. The 1s tick re-checks, so SPA tab switches
+     * remove the style / hide the HUD and restore the page. */
+    var NON_RACE_TABS = {
+        stats: 1, log: 1, logs: 1, history: 1, records: 1,
+        garage: 1, car: 1, cars: 1, upgrades: 1, enlist: 1,
+        create: 1, custom: 1, events: 1, calendar: 1
+    };
+    function currentTab() {
+        var m = /[?&]tab=([^&]*)/.exec(location.search || '');
+        return m ? decodeURIComponent(m[1]).toLowerCase() : '';
+    }
+    function isActiveRaceView(board) {
+        return !!board && !NON_RACE_TABS[currentTab()];
+    }
+
+    /* ---------- Lite mode (style attached only in active race view) ---------- */
+    var liteStyle = document.createElement('style');
+    liteStyle.id = 'torn-race-hud-lite';
+    liteStyle.textContent = [
+        CONFIG.liteMode ?
+            '#raceCanvas, .tracks, .track-wrap { display: none !important; }' : '',
+        CONFIG.liteMode ?
+            '#leaderBoard .car img { display: none !important; }' : '',
+        CONFIG.liteMode ?
+            '#leaderBoard *, .drivers-list *, .track-info-wrap * {' +
+            '  transition: none !important; animation: none !important; }' : '',
+        '#torn-race-final-hud {',
+        '  top: calc(10px + env(safe-area-inset-top, 0px)) !important;',
+        '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
+        '}',
+        '@media (max-width: 600px) {',
+        '  #torn-race-final-hud { font-size: 14px !important;',
+        '    padding: 6px 10px !important; max-width: 55vw; }',
+        '}'
+    ].join('\n');
+    function setLiteActive(active) {
+        if (active) {
+            if (!liteStyle.parentNode) {
+                (document.head || document.documentElement)
+                    .appendChild(liteStyle);
+            }
+        } else if (liteStyle.parentNode) {
+            liteStyle.parentNode.removeChild(liteStyle);
+        }
     }
 
     /* ---------- HUD ---------- */
@@ -448,6 +478,14 @@
     hud.addEventListener('click', function(e){ e.stopPropagation(); });
 
     var originalTitle = document.title;
+    function restoreTitle() {
+        if (!/^(🏁|\[\d+(?:st|nd|rd|th)\/)/.test(document.title)) return;
+        // originalTitle can be empty at document-start; then just
+        // strip our prefix and keep Torn's own title text.
+        document.title = originalTitle ||
+            document.title.replace(/^🏁 [^·]*· /, '')
+                          .replace(/^\[\d+(?:st|nd|rd|th)\/\d+\] /, '');
+    }
     var lastSig = null;
     var lockedFinal = null;
     var seenRacing = false;     // own row was .status.racing this race
@@ -560,15 +598,17 @@
 
     function tick() {
         var board = document.getElementById('leaderBoard');
-        if (!board) {
-            if (lastSig !== null || lockedFinal) {
-                resetRaceState();
-                currentRaceKey = null;
-                hud.style.display = 'none';
-                document.title = originalTitle;
-            }
+        if (!isActiveRaceView(board)) {
+            // Stats/log/other tabs, or no leaderboard: restore the
+            // page exactly as Torn made it. Locked/computed final
+            // is kept in memory, so returning to the race view
+            // re-shows it without needing a refresh.
+            setLiteActive(false);
+            hud.style.display = 'none';
+            restoreTitle();
             return;
         }
+        setLiteActive(true);
 
         var rows = board.querySelectorAll('li[id^="lbr-"]');
         // Keep only direct leaderboard rows if nested matches appear
