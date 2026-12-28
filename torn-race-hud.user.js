@@ -378,12 +378,17 @@
         var m = /[?&]tab=([^&]*)/.exec(location.search || '');
         return m ? decodeURIComponent(m[1]).toLowerCase() : '';
     }
+    function isVisibleEl(el) {
+        if (!el) return false;
+        // URL does not change between stats/race, and Torn may keep
+        // the other view in DOM hidden — visible DOM is the signal.
+        if (el.offsetParent !== null) return true;
+        var r = el.getClientRects && el.getClientRects();
+        return !!(r && r.length && r[0].width > 0 && r[0].height > 0);
+    }
     function isActiveRaceView(board) {
-        // SPA return from stats/log can leave a stale tab= param while
-        // the live board/canvas are back in the DOM — DOM wins. Stats
-        // has neither board nor canvas, so it stays unhidden.
-        if (board || document.getElementById('raceCanvas')) return true;
-        return false;
+        return isVisibleEl(board) ||
+               isVisibleEl(document.getElementById('raceCanvas'));
     }
 
     /* ---------- Lite mode (style attached only in active race view) ---------- */
