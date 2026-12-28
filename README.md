@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.5
+# Torn Race HUD (Lite) v1.5.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -43,7 +43,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **Auto username** — detected from the page header/sidebar profile
   link and cached in `localStorage` on your own device. Tap/click
   the badge anytime to set or change it manually.
-- **▾ More footer (collapsed by default)** — lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill + points with today's gain (daily baseline in `localStorage`); leave-penalty countdown with a notification when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
+- **▾ More footer (collapsed by default)** — lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown with a notification when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
 - **Mobile-safe** — small badge, safe-area aware, works in TornPDA.
 
 ## Trust / privacy
@@ -54,7 +54,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **Read-only display.** It reads the racing page you are already
   viewing and changes how it looks. No clicking, joining, leaving,
   or any automation.
-- Only storage: racer name/ID + skill/points daily baselines in
+- Only storage: racer name/ID + skill daily baseline in
   `localStorage` (`tornRaceHud.*`) on your device.
 - Single file, no `@require`, no GM-only APIs — read the code before
   installing, it's short.
@@ -97,6 +97,8 @@ weak laptops and phones. This shows your place in a small fixed badge
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.5.1** — removed points from ▾ more footer (redundant, not a live count); racing skill + today's gain kept.
 
 - **1.5** — ▾ expandable footer: speed/completion/lap, skill+points daily gain, leave-penalty countdown/alert, copy race link, export results CSV, playback log button. All page-data/DOM, no API.
 

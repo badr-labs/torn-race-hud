@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.5
+// @version      1.5.1
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, speed/skill/penalty extras. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.5 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.5.1 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -212,8 +212,7 @@
             lsSet(key+'.last',JSON.stringify({date:today,value:val}));
             return {value:val,gain:val-base.value};
         }
-        userStats={skill:track('tornRaceHud.skill',u.racinglevel),
-                   points:track('tornRaceHud.points',u.pointsearned)};
+        userStats={skill:track('tornRaceHud.skill',u.racinglevel)};
         if(u.leavepenalty!=null&&isFinite(Number(u.leavepenalty))){
             leavePenalty=Number(u.leavepenalty);
             clearTimeout(penaltyTimer);
@@ -578,8 +577,6 @@
                       speedState.completion.toFixed(1)+'%'+(speedState.lap?' · lap '+speedState.lap:''));
         if(userStats&&userStats.skill)
             rows.push('Skill '+userStats.skill.value.toFixed(5)+' ('+signed(userStats.skill.gain,5)+' today)');
-        if(userStats&&userStats.points)
-            rows.push('Points '+Math.round(userStats.points.value)+' ('+signed(userStats.points.gain,0)+' today)');
         var ms=leavePenalty*1000-Date.now();
         if(ms>0) rows.push('⏳ Official race at '+new Date(leavePenalty*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+
                            ' ('+Math.ceil(ms/60000)+' min)');
