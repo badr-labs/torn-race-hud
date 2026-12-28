@@ -1,6 +1,16 @@
-# Torn Race HUD (Lite) v1.4
+# Torn Race HUD (Lite) v1.4.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
+
+> 🙏 **Proper props / credit:** the idea that predetermined race
+> results can be derived from the racing page's own data comes
+> from **“Torn: Racing enhancements” by Lugburz, modified by
+> Reshula & LtCabel** — huge thanks to them for the original work
+> and inspiration. Go check out their script:
+> https://github.com/LtCabel/torn-userscripts
+>
+> This HUD is a clean, independent implementation written from
+> scratch; no code was copied from theirs.
 
 The racing leaderboard moves fast and the track canvas can slow down
 weak laptops and phones. This shows your place in a small fixed badge
@@ -23,9 +33,8 @@ weak laptops and phones. This shows your place in a small fixed badge
   podium colours. Useful in competitions and for timing a Xanax
   if you crashed. It does **not** claim the race has finished —
   the notification reads “Final place known: 23rd”.
-  Concept credit: Torn Racing Enhancements showed results can be
-  derived from this page data; this is a clean, independent
-  implementation, no code copied.
+  Credit for the underlying idea: Lugburz, Reshula & LtCabel
+  (see props at the top). Clean independent implementation.
 - **Clean two-line HUD** — LIVE / FINAL with a small muted time line: final total time + best lap, or `crashed lap N · best …` on a crash. Podium/crash accent bar.
 - **Crash alert 💥** — immediate alert once when a crash is known.
   Config `alertOn: 'crash'` (default) / `'always'` / `'never'`
@@ -88,6 +97,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
+- **1.4.1** — prominent credit/props to Lugburz, Reshula & LtCabel in README + script header; mock crash example corrected to a consistent back-of-field position.
 - **1.4** — HUD redesign (clean minimal, accent bar, muted labels) + final total time / best lap line and crash lap number.
 
 - **1.3.4** — removed official points display for a cleaner panel.
