@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.3.4
+# Torn Race HUD (Lite) v1.4
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -26,6 +26,7 @@ weak laptops and phones. This shows your place in a small fixed badge
   Concept credit: Torn Racing Enhancements showed results can be
   derived from this page data; this is a clean, independent
   implementation, no code copied.
+- **Clean two-line HUD** — LIVE / FINAL with a small muted time line: final total time + best lap, or `crashed lap N · best …` on a crash. Podium/crash accent bar.
 - **Crash alert 💥** — immediate alert once when a crash is known.
   Config `alertOn: 'crash'` (default) / `'always'` / `'never'`
   controls beep + desktop notification.
@@ -86,6 +87,8 @@ weak laptops and phones. This shows your place in a small fixed badge
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.4** — HUD redesign (clean minimal, accent bar, muted labels) + final total time / best lap line and crash lap number.
 
 - **1.3.4** — removed official points display for a cleaner panel.
 - **1.3.3** — SPA re-entry fix: returning stats → race reapplies lite hiding (MutationObserver + DOM-presence gate, no refresh).

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.3.4
+// @version      1.4
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.3.4 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.4 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -122,7 +122,8 @@
                 crashed: true,
                 totalTime: null,
                 bestLap: null,
-                progress: values ? values.length : 0
+                progress: values ? values.length : 0,
+                crashLap: null
             };
             if (values && values.length >= laps * perLap) {
                 var total = 0;
@@ -140,6 +141,12 @@
                 entry.bestLap = best;
                 finishers.push(entry);
             } else {
+                entry.crashLap = Math.min(laps, Math.floor(entry.progress / perLap) + 1);
+                if (values) { var doneLaps = Math.floor(values.length / perLap), pb = Infinity;
+                    for (var cl = 0; cl < doneLaps; cl++) { var ct = 0;
+                        for (var cj = 0; cj < perLap; cj++) ct += values[cl * perLap + cj];
+                        if (ct < pb) pb = ct; }
+                    if (pb !== Infinity) entry.bestLap = pb; }
                 crashes.push(entry);
             }
         });
@@ -196,7 +203,7 @@
             total: computed.total,
             crashed: mine.crashed,
             totalTime: mine.totalTime,
-            bestLap: mine.bestLap,
+            bestLap: mine.bestLap, crashLap: mine.crashLap,
             name: mine.name
         };
         var nextKey = key + '|' + next.place + '|' + next.crashed;
@@ -211,7 +218,7 @@
         for (var i = 0; i < lastComputed.results.length; i++) {
             var r = lastComputed.results[i];
             if ((myName && r.name === myName) || (myId && r.userId && r.userId === String(myId))) {
-                computedFinal = {raceId:lastComputed.raceId, place:r.place, total:lastComputed.total, crashed:r.crashed, totalTime:r.totalTime, bestLap:r.bestLap, name:r.name};
+                computedFinal = {raceId:lastComputed.raceId, place:r.place, total:lastComputed.total, crashed:r.crashed, totalTime:r.totalTime, bestLap:r.bestLap, crashLap:r.crashLap, name:r.name};
                 computedKey = lastComputed.raceId+'|'+lastComputed.status+'|'+lastComputed.total+'|'+r.place+'|'+r.crashed;
                 return true;
             }
@@ -439,20 +446,24 @@
         '-webkit-tap-highlight-color:transparent', 'touch-action:manipulation'
     ].join(';');
     hud.title = 'Live and final place. Tap ⚙ to set/change racer name.';
-    hud.style.flexDirection='column'; hud.style.alignItems='stretch'; hud.style.cursor='default';
+    hud.style.flexDirection='column'; hud.style.alignItems='stretch'; hud.style.cursor='default'; hud.style.gap='2px';
     var liveLine=document.createElement('div'), finalLine=document.createElement('div');
-    liveLine.style.cssText='display:flex;justify-content:space-between;gap:12px;';
-    finalLine.style.cssText='display:flex;justify-content:space-between;gap:12px;';
-    var liveLabel=document.createElement('span'); liveLabel.textContent='Live:'; liveLabel.style.color='#999';
-    var liveVal=document.createElement('span');
-    var finalLabel=document.createElement('span'); finalLabel.textContent='Final:'; finalLabel.style.color='#999';
-    var finalVal=document.createElement('span');
+    liveLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:16px;';
+    finalLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:16px;';
+    var liveLabel=document.createElement('span'); liveLabel.textContent='LIVE'; liveLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
+    var liveVal=document.createElement('span'); liveVal.style.cssText='font-size:16px;font-weight:700;';
+    var finalLabel=document.createElement('span'); finalLabel.textContent='FINAL'; finalLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
+    var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;';
     var gear=document.createElement('span'); gear.textContent='⚙'; gear.title='Set/change racer name';
-    gear.style.cssText='position:absolute;top:2px;right:5px;font-size:11px;color:#888;cursor:pointer;padding:2px;';
-    hud.style.position='fixed'; hud.style.paddingRight='22px';
+    gear.style.cssText='position:absolute;top:3px;right:6px;font-size:10px;color:#6e6e73;cursor:pointer;padding:2px;opacity:.7;';
+    hud.style.position='fixed'; hud.style.paddingLeft='16px'; hud.style.paddingRight='18px';
     liveLine.appendChild(liveLabel); liveLine.appendChild(liveVal);
     finalLine.appendChild(finalLabel); finalLine.appendChild(finalVal);
-    hud.appendChild(liveLine); hud.appendChild(finalLine); hud.appendChild(gear);
+    var accent=document.createElement('div');
+    accent.style.cssText='position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#69a832;';
+    var timeLine=document.createElement('div');
+    timeLine.style.cssText='display:none;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9a9aa0;text-align:right;letter-spacing:.02em;';
+    hud.appendChild(accent); hud.appendChild(liveLine); hud.appendChild(finalLine); hud.appendChild(timeLine); hud.appendChild(gear);
     function mountHud() {
         if (hud.parentNode) return;
         if (document.body) document.body.appendChild(hud);
@@ -544,14 +555,23 @@
     }
 
     var liveState=null, finalState=null;
+    function fmtTime(sec){ if(sec==null||!isFinite(sec)) return '';
+        var m=Math.floor(sec/60), r=sec-m*60;
+        return (m?m+':':'')+(m&&r<10?'0':'')+r.toFixed(3); }
     function renderHud(){
         liveVal.textContent = liveState ? ordinal(liveState.place)+' / '+liveState.total+(liveState.crashed?' 💥':'') : '—';
-        liveVal.style.color = liveState && liveState.crashed ? '#e05555' : '#fff';
+        liveVal.style.color = liveState && liveState.crashed ? '#ff6b5e' : '#f2f2f2';
         if(finalState){
             finalVal.textContent='🏁 '+ordinal(finalState.place)+' / '+finalState.total+(finalState.crashed?' 💥':'');
-            finalVal.style.color=finalState.crashed?'#e05555':colourFor(finalState.place,true);
-            hud.style.borderLeftColor=finalVal.style.color;
-        } else { finalVal.textContent='—'; finalVal.style.color='#888'; hud.style.borderLeftColor='#69a832'; }
+            finalVal.style.color=finalState.crashed?'#ff6b5e':colourFor(finalState.place,true);
+            accent.style.background=finalVal.style.color;
+            var bits=[];
+            if(finalState.crashed && finalState.crashLap) bits.push('crashed lap '+finalState.crashLap);
+            if(finalState.totalTime!=null) bits.push(fmtTime(finalState.totalTime));
+            if(finalState.bestLap!=null) bits.push('best '+fmtTime(finalState.bestLap));
+            timeLine.textContent=bits.join('  ·  ');
+            timeLine.style.display=bits.length?'block':'none';
+        } else { finalVal.textContent='—'; finalVal.style.color='#8a8a8e'; accent.style.background='#69a832'; timeLine.style.display='none'; }
         hud.style.display='flex';
     }
     function paint(rankText,total,extra,colour){ // unknown badge
@@ -594,9 +614,9 @@
         stablePolls = 0; liveState=null; finalState=null;
     }
 
-    function lockFinal(rankNum,total,crashed){
+    function lockFinal(rankNum,total,crashed,extra){ extra=extra||{};
         var already=lockedFinal&&lockedFinal.place===rankNum&&lockedFinal.total===total&&lockedFinal.crashed===!!crashed;
-        lockedFinal={place:rankNum,total:total,crashed:!!crashed};
+        lockedFinal={place:rankNum,total:total,crashed:!!crashed,totalTime:extra.totalTime!=null?extra.totalTime:(lockedFinal&&lockedFinal.totalTime),bestLap:extra.bestLap!=null?extra.bestLap:(lockedFinal&&lockedFinal.bestLap),crashLap:extra.crashLap!=null?extra.crashLap:(lockedFinal&&lockedFinal.crashLap)};
         finalState=lockedFinal; renderHud();
         document.title='🏁 '+ordinal(rankNum)+'/'+total+(crashed?' 💥':'')+' · '+originalTitle;
         if(!already&&shouldAlert(crashed)){ beep(); notifyFinal(ordinal(rankNum),total,crashed); }
@@ -649,8 +669,7 @@
         if (computedFinal &&
                 (!computedFinal.raceId || !raceKey ||
                  computedFinal.raceId === raceKey)) {
-            lockFinal(computedFinal.place, computedFinal.total,
-                      computedFinal.crashed);
+            lockFinal(computedFinal.place, computedFinal.total, computedFinal.crashed, computedFinal);
         }
 
         var myRow = findMyRow(board, rows);
