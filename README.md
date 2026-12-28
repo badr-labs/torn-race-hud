@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.7.1
+# Torn Race HUD (Lite) v1.7.2
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -30,16 +30,13 @@ weak laptops and phones. This shows your place in a small fixed badge
   interval data the page already received, and computes final
   places itself — lap sums, best lap, total time, crashes for
   incomplete interval data. Badge locks to `🏁 23rd / 69` with
-  podium colours. Useful in competitions and for timing a Xanax
-  if you crashed. It does **not** claim the race has finished —
-  the notification reads “Final place known: 23rd”.
+  podium colours. What you use that for is up to you. It does
+  **not** claim the race has finished.
   Credit for the underlying idea: Lugburz, Reshula & LtCabel
   (see props at the top). Clean independent implementation.
 - **Clean two-line HUD** — LIVE / FINAL with a small muted time line: final total time + best lap, or `crashed lap N · best …` on a crash. Podium/crash accent bar.
-- **Crash alert 💥** — immediate alert once when a crash is known.
-  Config `alertOn: 'crash'` (default) / `'always'` / `'never'`
-  controls beep + desktop notification.
-- Tap/click the badge once to allow desktop notifications.
+- **Crash indicator 💥** — shown in the HUD as soon as a crash
+  is known, with the crash lap number.
 - **Auto username** — detected from the page header/sidebar profile
   link and cached in `localStorage` on your own device. Tap/click
   the badge anytime to set or change it manually.
@@ -53,7 +50,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **Persistent extras panel (expanded by default)** — the panel
   stays open instead of hiding behind a dropdown; collapse it
   with ▴ less if you prefer, and that choice is remembered in
-  `localStorage` across reloads and races. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown with a notification when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
+  `localStorage` across reloads and races. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown showing when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
 - **Mobile-safe** — small badge, safe-area aware, works in TornPDA.
 
 ## Trust / privacy
@@ -102,12 +99,12 @@ weak laptops and phones. This shows your place in a small fixed badge
   (`raceData.cars` interval strings, `carInfo`, `trackData`,
   `laps`, `timeData.status >= 3`). DOM `.name-scroll` results and
   finished/crashed row status remain as fallbacks.
-- Beep/notification may need one interaction with the page first
-  (browser autoplay/permission rules).
 - If Torn changes the racing page DOM, the badge may stop updating;
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.7.2** — removed desktop popups and use-case wording from the description; HUD-only display, use it however you like.
 
 - **1.7.1** — rollback: v1.7 was broken, restored v1.6 code exactly (version bumped so auto-update pulls the rollback).
 
@@ -115,7 +112,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 - **1.5.1** — removed points from ▾ more footer (redundant, not a live count); racing skill + today's gain kept.
 
-- **1.5** — ▾ expandable footer: speed/completion/lap, skill+points daily gain, leave-penalty countdown/alert, copy race link, export results CSV, playback log button. All page-data/DOM, no API.
+- **1.5** — ▾ expandable footer: speed/completion/lap, skill+points daily gain, leave-penalty countdown, copy race link, export results CSV, playback log button. All page-data/DOM, no API.
 
 - **1.4.1** — prominent credit/props to Lugburz, Reshula & LtCabel in README + script header; mock crash example corrected to a consistent back-of-field position.
 - **1.4** — HUD redesign (clean minimal, accent bar, muted labels) + final total time / best lap line and crash lap number.
@@ -149,11 +146,10 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 - **1.1** — purpose clarified: know the predetermined final result
   once the race starts. 🏁 predicted-final lock from
-  `.name-scroll` place + time/best/crashed, crash 💥 immediate alert,
-  notification “Final place known: X” (never “race finished” early),
-  `alertOn` config default `'crash'`.
+  `.name-scroll` place + time/best/crashed, crash 💥 indicator
+  (never “race finished” early).
 
 
-- **1.0.1** — fix false final: `(best: ...)`/`.race-place` from results or other scripts mid-race no longer locks final or notifies. Final only on finished/crashed row status, or non-racing status with place stable 3 polls. Live place now reads `.race-place` when present.
+- **1.0.1** — fix false final: `(best: ...)`/`.race-place` from results or other scripts mid-race no longer locks final. Final only on finished/crashed row status, or non-racing status with place stable 3 polls. Live place now reads `.race-place` when present.
 
 - **1.0** — first public release: lite mode, live + final place, official points, TornPDA compatible, auto username + tap-to-set, mobile safe-area badge. No API key.

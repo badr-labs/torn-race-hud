@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.7.1
+// @version      1.7.2
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
-// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
+// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
 // @author       Bad-R [2733604]
 // @license      MIT
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.7.1 (rollback to v1.6) — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.7.2 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -23,9 +23,8 @@
  * is standalone: it listens to the racing page's own data responses
  * (jQuery ajaxComplete, fetch, XHR), decodes the interval data the
  * page already received, and computes your final place / crash
- * itself — no second script needed. Useful for competitions and
- * timing a Xanax if you crashed, without claiming the race clock
- * has finished.
+ * itself — no second script needed, without claiming the race
+ * clock has finished. What you use that for is up to you.
  *
  * 🙏 Proper props / credit: the idea that predetermined race
  * results can be derived from the racing page's own data comes
@@ -70,11 +69,6 @@
 
     var CONFIG = {
         liteMode: true,   // hide track canvas, car images, animations
-        // Alert when predicted final place becomes known:
-        // 'crash' = only if you crashed (default), 'always', 'never'
-        alertOn: 'crash',
-        beep: true,       // beep with the alert above (desktop)
-        notify: true,     // desktop notification with alert (tap HUD to allow)
         pollMs: 1000      // cheap 1s poll; PDA-friendly, no MutationObserver
     };
 
@@ -247,9 +241,7 @@
             clearTimeout(penaltyTimer);
             var ms=leavePenalty*1000-Date.now();
             if(ms>0&&ms<86400000) penaltyTimer=setTimeout(function(){
-                if(CONFIG.notify&&'Notification' in window&&Notification.permission==='granted'){
-                    try{new Notification('You may join an official race now.');}catch(e){}
-                } beep(); if(typeof tick==='function')tick();
+                if(typeof tick==='function')tick();
             },ms);
         }
         if(u.playername&&u.playername!==myName){myName=u.playername;lsSet(LS_NAME,myName);}
@@ -694,10 +686,6 @@
     mountHud();
 
     function openNamePrompt() {
-        if (CONFIG.notify && 'Notification' in window &&
-                Notification.permission === 'default') {
-            try { Notification.requestPermission(); } catch (e) {}
-        }
         var entered = window.prompt(
             'Your Torn racer name (as shown in the leaderboard):', myName || '');
         if (entered === null) { renderHud(); return; } // cancel: preserve final
@@ -739,41 +727,6 @@
         var s = ['th', 'st', 'nd', 'rd'];
         var v = n % 100;
         return n + (s[(v - 20) % 10] || s[v] || s[0]);
-    }
-
-    function beep() {
-        if (!CONFIG.beep) return;
-        try {
-            var Ctx = window.AudioContext || window.webkitAudioContext;
-            if (!Ctx) return;
-            var ctx = new Ctx();
-            var osc = ctx.createOscillator();
-            var gain = ctx.createGain();
-            osc.frequency.value = 880;
-            gain.gain.value = 0.08;
-            osc.connect(gain);
-            gain.connect(ctx.destination);
-            osc.start();
-            osc.stop(ctx.currentTime + 0.25);
-            osc.onended = function () { ctx.close(); };
-        } catch (e) { /* autoplay policy — stay silent */ }
-    }
-
-    function notifyFinal(rankText, total, crashed) {
-        if (!CONFIG.notify || !('Notification' in window)) return;
-        if (Notification.permission !== 'granted') return;
-        try {
-            new Notification('Final place known: ' + rankText, {
-                body: rankText + ' / ' + total +
-                      (crashed ? '  💥 crashed' : '')
-            });
-        } catch (e) { /* ignore */ }
-    }
-
-    function shouldAlert(crashed) {
-        if (CONFIG.alertOn === 'always') return true;
-        if (CONFIG.alertOn === 'crash') return !!crashed;
-        return false; // 'never'
     }
 
     var liveState=null, finalState=null;
@@ -861,7 +814,6 @@
         lockedFinal={place:rankNum,total:total,crashed:!!crashed,totalTime:extra.totalTime!=null?extra.totalTime:(lockedFinal&&lockedFinal.totalTime),bestLap:extra.bestLap!=null?extra.bestLap:(lockedFinal&&lockedFinal.bestLap),crashLap:extra.crashLap!=null?extra.crashLap:(lockedFinal&&lockedFinal.crashLap)};
         finalState=lockedFinal; renderHud();
         document.title='🏁 '+ordinal(rankNum)+'/'+total+(crashed?' 💥':'')+' · '+originalTitle;
-        if(!already&&shouldAlert(crashed)){ beep(); notifyFinal(ordinal(rankNum),total,crashed); }
     }
 
     function tick() {
@@ -1002,8 +954,7 @@
         // Predetermined final: .name-scroll carries .race-place plus a
         // total time / best lap, or "crashed" — race outcome is fixed
         // once the race starts, so lock 🏁 predicted final immediately
-        // (competitions, Xanax timing on crash). This is NOT a claim
-        // the race has finished; notification says "Final place known".
+        // This is NOT a claim the race has finished.
         var scrollPlaceEl = nameScroll ?
             nameScroll.querySelector('.race-place') : null;
         var scrollPlace = scrollPlaceEl ?
