@@ -6,11 +6,16 @@ Free userscript by **Bad-R [2733604]**. MIT licensed.
 > results can be derived from the racing page's own data comes
 > from **“Torn: Racing enhancements” by Lugburz, modified by
 > Reshula & LtCabel** — huge thanks to them for the original work
-> and inspiration. Go check out their script:
-> https://github.com/LtCabel/torn-userscripts
+> and inspiration. Go check out the original:
+> [Lugburz's forum thread](https://www.torn.com/forums.php?p=threads&f=67&t=16154052&b=0&a=0)
+> · [LtCabel's repo](https://github.com/LtCabel/torn-userscripts)
 >
-> This HUD is a clean, independent implementation written from
-> scratch; no code was copied from theirs.
+> This HUD is not competition and not a replacement for theirs —
+> it is a separate, much smaller display with a different job (a
+> lighter racing page and your place in one corner). If you want
+> the full racing enhancements, use theirs. This is a clean,
+> independent implementation written from scratch; no code was
+> copied from theirs.
 
 The racing leaderboard moves fast and the track canvas can slow down
 weak laptops and phones. This shows your place in a small fixed badge
