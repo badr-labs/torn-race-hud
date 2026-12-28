@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.5.1
+# Torn Race HUD (Lite) v1.6
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -43,7 +43,17 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **Auto username** — detected from the page header/sidebar profile
   link and cached in `localStorage` on your own device. Tap/click
   the badge anytime to set or change it manually.
-- **▾ More footer (collapsed by default)** — lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown with a notification when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
+- **👁 Watch another racer** — search/select any racer in the race
+  (picker in the extras panel, options from the computed results
+  with their final places); a watch line under FINAL shows their
+  live place and 🏁 predicted final (💥 if crashed) alongside
+  yours, e.g. `👁 Capo_  L 9th · 🏁 4th / 69`. The choice is
+  remembered in `localStorage` across races — if they aren't in
+  the current race it reads `not in race`. ✕ stops watching.
+- **Persistent extras panel (expanded by default)** — the panel
+  stays open instead of hiding behind a dropdown; collapse it
+  with ▴ less if you prefer, and that choice is remembered in
+  `localStorage` across reloads and races. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown with a notification when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
 - **Mobile-safe** — small badge, safe-area aware, works in TornPDA.
 
 ## Trust / privacy
@@ -54,7 +64,8 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **Read-only display.** It reads the racing page you are already
   viewing and changes how it looks. No clicking, joining, leaving,
   or any automation.
-- Only storage: racer name/ID + skill daily baseline in
+- Only storage: racer name/ID, watched racer, panel
+  expanded/collapsed choice + skill daily baseline in
   `localStorage` (`tornRaceHud.*`) on your device.
 - Single file, no `@require`, no GM-only APIs — read the code before
   installing, it's short.
@@ -97,6 +108,8 @@ weak laptops and phones. This shows your place in a small fixed badge
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.6** — 👁 watch another racer: search/select picker from computed results, live + 🏁 predicted final (💥 crash) shown alongside yours, remembered across races (`not in race` when absent), ✕ to clear. Extras panel now persistent — expanded by default, expanded/collapsed choice remembered in `localStorage`.
 
 - **1.5.1** — removed points from ▾ more footer (redundant, not a live count); racing skill + today's gain kept.
 

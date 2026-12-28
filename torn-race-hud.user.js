@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.5.1
+// @version      1.6
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
-// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, speed/skill/penalty extras. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
+// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
 // @author       Bad-R [2733604]
 // @license      MIT
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.5.1 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.6 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -42,9 +42,14 @@
  * - Read-only: it only reads the racing page you are already viewing
  *   and changes how it is displayed. No clicking, joining, leaving,
  *   or any other automation.
- * - Your detected username is cached only in localStorage on your
- *   own device (key: tornRaceHud.username). Tap the small ⚙ (or long-press HUD)
- *   to set or change it manually. Tapping the panel does nothing.
+ * - Your detected username, watched racer and panel expanded/collapsed
+ *   choice are cached only in localStorage on your own device
+ *   (keys: tornRaceHud.*). Tap the small ⚙ (or long-press HUD)
+ *   to set or change your name manually. Tapping the panel does nothing.
+ * - Watch another racer: search/select them in the extras panel;
+ *   their live + predicted final place shows alongside yours and
+ *   the choice is remembered across races. The extras panel is
+ *   expanded by default and stays how you left it.
  *
  * TornPDA: no @require, no GM_* APIs, manual <style> injection,
  * localStorage, polling. IMPORTANT: set Injection time = Start
@@ -75,6 +80,9 @@
 
     var LS_NAME = 'tornRaceHud.username';
     var LS_ID = 'tornRaceHud.userId';
+    var LS_WATCH = 'tornRaceHud.watchName';
+    var LS_WATCH_ID = 'tornRaceHud.watchId';
+    var LS_EXPANDED = 'tornRaceHud.expanded';
     var userStats=null, leavePenalty=0, penaltyTimer=null;
     var speedState={lastCompletion:null,lastAt:0,mph:null,completion:null,lap:'',raceKey:''};
 
@@ -190,8 +198,29 @@
         return {base:base,gain:current-base.value};
     }
     /* CSV_END */
+    /* WATCH_START */
+    function parseExpanded(v){ return v !== '0'; } // default expanded
+    function pickResult(results,query){
+        if(!results||!query) return null;
+        var q=String(query).trim().toLowerCase();
+        for(var i=0;i<results.length;i++)
+            if(results[i].name.toLowerCase()===q) return results[i];
+        return null;
+    }
+    function filterResults(results,query,excludeName){
+        if(!results) return [];
+        var q=String(query||'').trim().toLowerCase();
+        return results.filter(function(r){
+            if(excludeName&&r.name===excludeName) return false;
+            return !q||r.name.toLowerCase().indexOf(q)!==-1;
+        });
+    }
+    /* WATCH_END */
 
 
+    var watchName = lsGet(LS_WATCH) || '';
+    var watchId = lsGet(LS_WATCH_ID) || '';
+    var watchLive = null;       // {place,total,crashed} from leaderboard row
     var computedFinal = null;   // {raceId, place, total, crashed, name}
     var computedKey = '';
     var lastComputed = null;    // full results, for name-change re-pick
@@ -245,7 +274,7 @@
                 break;
             }
         }
-        if (!mine) return;
+        if (!mine) { if (typeof tick === 'function') tick(); return; }
         if (computed.playerName && computed.playerName !== myName) {
             myName = computed.playerName;
             lsSet(LS_NAME, myName);
@@ -521,9 +550,16 @@
     accent.style.cssText='position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#69a832;';
     var timeLine=document.createElement('div');
     timeLine.style.cssText='display:none;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9a9aa0;text-align:right;letter-spacing:.02em;';
-    hud.appendChild(accent); hud.appendChild(liveLine); hud.appendChild(finalLine); hud.appendChild(timeLine); hud.appendChild(gear);
+    var watchLine=document.createElement('div');
+    watchLine.style.cssText='display:none;justify-content:space-between;align-items:baseline;gap:12px;margin-top:3px;padding-top:4px;border-top:1px dashed rgba(255,255,255,.10);font-size:12px;';
+    var watchLabel=document.createElement('span');
+    watchLabel.style.cssText='color:#9a9aa0;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px;';
+    var watchVal=document.createElement('span');
+    watchVal.style.cssText='font-weight:700;white-space:nowrap;';
+    watchLine.appendChild(watchLabel); watchLine.appendChild(watchVal);
+    hud.appendChild(accent); hud.appendChild(liveLine); hud.appendChild(finalLine); hud.appendChild(watchLine); hud.appendChild(timeLine); hud.appendChild(gear);
 
-    /* Expandable extras footer — collapsed by default, HUD stays clean */
+    /* Extras footer — persistent: expanded by default, remembered */
     var extraBox=document.createElement('div');
     extraBox.style.cssText='display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:400;color:#c9c9ce;line-height:1.55;min-width:170px;';
     var extraLines=document.createElement('div');
@@ -558,14 +594,81 @@
     });
     mkBtn('▶ Playback',function(){ var id=raceIdNow();
         if(id) window.open('https://www.torn.com/page.php?sid=racing&tab=log&raceID='+id,'_blank'); });
+    /* Watch-another-racer picker: search input + datalist of racers
+     * in this race (from computed results, else leaderboard names).
+     * Choice remembered in localStorage across races. */
+    var watchRow=document.createElement('div');
+    watchRow.style.cssText='display:flex;gap:5px;align-items:center;margin-bottom:6px;';
+    var watchIcon=document.createElement('span'); watchIcon.textContent='👁';
+    watchIcon.title='Watch another racer';
+    var watchInput=document.createElement('input');
+    watchInput.type='text'; watchInput.placeholder='Watch racer…';
+    watchInput.setAttribute('list','torn-race-hud-racers');
+    watchInput.setAttribute('autocomplete','off');
+    watchInput.value=watchName||'';
+    watchInput.style.cssText='flex:1;min-width:0;background:#2c2c2e;color:#eee;border:1px solid #48484a;border-radius:5px;padding:3px 7px;font-size:11px;outline:none;';
+    var watchList=document.createElement('datalist'); watchList.id='torn-race-hud-racers';
+    var watchClear=document.createElement('button'); watchClear.type='button'; watchClear.textContent='✕';
+    watchClear.title='Stop watching';
+    watchClear.style.cssText='background:#2c2c2e;color:#eee;border:1px solid #48484a;border-radius:5px;padding:3px 7px;font-size:11px;cursor:pointer;';
+    watchRow.appendChild(watchIcon); watchRow.appendChild(watchInput);
+    watchRow.appendChild(watchList); watchRow.appendChild(watchClear);
+    var watchOptionsSig='';
+    function refreshWatchOptions(names){
+        // names: [{name,place,crashed}] — skip rebuild while typing
+        if(document.activeElement===watchInput) return;
+        var sig=names.map(function(n){return n.name+':'+(n.place||'');}).join('|');
+        if(sig===watchOptionsSig) return;
+        watchOptionsSig=sig;
+        watchList.innerHTML='';
+        names.forEach(function(n){
+            var o=document.createElement('option'); o.value=n.name;
+            if(n.place) o.label='final '+n.place+(n.crashed?' 💥':'');
+            watchList.appendChild(o);
+        });
+    }
+    function setWatch(name,id){
+        watchName=name||''; watchId=id||'';
+        lsSet(LS_WATCH,watchName); lsSet(LS_WATCH_ID,watchId);
+        watchInput.value=watchName;
+        watchLive=null; renderHud();
+        if(typeof tick==='function') tick();
+    }
+    function commitWatchInput(){
+        var q=watchInput.value.trim();
+        if(!q){ setWatch('',''); return; }
+        var hit=lastComputed?pickResult(lastComputed.results,q):null;
+        if(hit){ setWatch(hit.name,hit.userId||''); return; }
+        // Not in computed results (yet): remember typed name as-is;
+        // live row match by name will pick it up when present.
+        var cleaned=cleanName(q);
+        if(cleaned) setWatch(cleaned,'');
+        else watchInput.value=watchName||'';
+    }
+    watchInput.addEventListener('change',commitWatchInput);
+    watchInput.addEventListener('keydown',function(e){
+        if(e.key==='Enter'){ e.preventDefault(); commitWatchInput(); watchInput.blur(); }
+        e.stopPropagation();
+    });
+    ['pointerdown','click','keyup'].forEach(function(ev){
+        watchInput.addEventListener(ev,function(e){e.stopPropagation();clearTimeout(pressTimer);});
+    });
+    watchClear.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();setWatch('','');});
+    watchClear.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
+    extraBox.appendChild(watchRow);
     extraBox.appendChild(extraLines); extraBox.appendChild(btnRow);
     var expandBtn=document.createElement('div');
-    expandBtn.textContent='▾ more';
     expandBtn.style.cssText='font-size:10px;color:#8a8a8e;text-align:right;cursor:pointer;padding-top:2px;letter-spacing:.06em;';
-    var expanded=false;
-    expandBtn.addEventListener('click',function(e){e.stopPropagation();expanded=!expanded;
+    // Persistent panel: expanded by default, choice remembered.
+    var expanded=parseExpanded(lsGet(LS_EXPANDED));
+    function applyExpanded(){
         extraBox.style.display=expanded?'block':'none';
-        expandBtn.textContent=expanded?'▴ less':'▾ more'; renderExtra();});
+        expandBtn.textContent=expanded?'▴ less':'▾ more';
+    }
+    applyExpanded();
+    expandBtn.addEventListener('click',function(e){e.stopPropagation();expanded=!expanded;
+        lsSet(LS_EXPANDED,expanded?'1':'0');
+        applyExpanded(); renderExtra();});
     expandBtn.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
     hud.appendChild(extraBox); hud.appendChild(expandBtn);
     function signed(n,dec){ return (n>0?'+':'')+n.toFixed(dec); }
@@ -677,6 +780,25 @@
     function fmtTime(sec){ if(sec==null||!isFinite(sec)) return '';
         var m=Math.floor(sec/60), r=sec-m*60;
         return (m?m+':':'')+(m&&r<10?'0':'')+r.toFixed(3); }
+    function renderWatch(){
+        if(!watchName){ watchLine.style.display='none'; return; }
+        var fin=lastComputed?pickResult(lastComputed.results,watchName):null;
+        if(fin&&fin.userId&&fin.userId!==watchId){watchId=fin.userId;lsSet(LS_WATCH_ID,watchId);}
+        watchLabel.textContent='👁 '+watchName;
+        if(!watchLive&&!fin){
+            watchVal.textContent='not in race';
+            watchVal.style.color='#8a8a8e';
+        } else {
+            var bits=[];
+            if(watchLive) bits.push('L '+ordinal(watchLive.place));
+            if(fin) bits.push('🏁 '+ordinal(fin.place)+' / '+lastComputed.total+(fin.crashed?' 💥':''));
+            else if(watchLive) bits.push('/ '+watchLive.total);
+            watchVal.textContent=bits.join(' · ');
+            watchVal.style.color=(fin&&fin.crashed)||(watchLive&&watchLive.crashed)?'#ff6b5e':
+                (fin?colourFor(fin.place,true):'#f2f2f2');
+        }
+        watchLine.style.display='flex';
+    }
     function renderHud(){
         liveVal.textContent = liveState ? ordinal(liveState.place)+' / '+liveState.total+(liveState.crashed?' 💥':'') : '—';
         liveVal.style.color = liveState && liveState.crashed ? '#ff6b5e' : '#f2f2f2';
@@ -691,11 +813,12 @@
             timeLine.textContent=bits.join('  ·  ');
             timeLine.style.display=bits.length?'block':'none';
         } else { finalVal.textContent='—'; finalVal.style.color='#8a8a8e'; accent.style.background='#69a832'; timeLine.style.display='none'; }
+        renderWatch();
         hud.style.display='flex'; renderExtra();
     }
     function paint(rankText,total,extra,colour){ // unknown badge
         liveVal.textContent=rankText+' / '+total; liveVal.style.color=colour;
-        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; hud.style.display='flex';
+        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; renderWatch(); hud.style.display='flex';
     }
 
     function colourFor(rankNum, isFinal) {
@@ -730,7 +853,7 @@
         lockedFinal = null;
         seenRacing = false;
         stablePlace = null;
-        stablePolls = 0; liveState=null; finalState=null;
+        stablePolls = 0; liveState=null; finalState=null; watchLive=null; watchOptionsSig='';
     }
 
     function lockFinal(rankNum,total,crashed,extra){ extra=extra||{};
@@ -791,6 +914,33 @@
             lockFinal(computedFinal.place, computedFinal.total, computedFinal.crashed, computedFinal);
         }
 
+
+        // Watched racer: live place from their leaderboard row,
+        // final from computed results (renderWatch). Picker options
+        // from computed results when known, else leaderboard names.
+        watchLive=null;
+        if(watchName||watchId){
+            for(var w=0;w<rows.length;w++){
+                var wid=rows[w].id==='lbr-'+watchId;
+                if((watchId&&wid)||rowName(rows[w])===watchName){
+                    var wStatus=rows[w].querySelector('.status');
+                    var wScroll=rows[w].querySelector('.name-scroll');
+                    watchLive={place:w+1,total:total,crashed:
+                        /crash/i.test(wStatus?String(wStatus.className||''):'')||
+                        /\bcrashed\b/i.test(wScroll?String(wScroll.textContent||''):'')};
+                    break;
+                }
+            }
+        }
+        if(lastComputed&&(!lastComputed.raceId||!raceKey||lastComputed.raceId===raceKey)){
+            refreshWatchOptions(filterResults(lastComputed.results,'',myName)
+                .map(function(r){return {name:r.name,place:r.place,crashed:r.crashed};}));
+        } else {
+            var domNames=[];
+            for(var d=0;d<rows.length;d++){ var dn=rowName(rows[d]);
+                if(dn&&dn!==myName) domNames.push({name:dn}); }
+            refreshWatchOptions(domNames);
+        }
 
         // Speed / completion / lap from DOM (no API): completion delta
         // over elapsed time x total race distance (laps x track length).
