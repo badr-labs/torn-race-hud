@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.7.4
+// @version      1.7.5
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.7.4 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.7.5 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -26,14 +26,17 @@
  * itself — no second script needed, without claiming the race
  * clock has finished.
  *
- * 🙏 Proper props / credit: the idea that predetermined race
- * results can be derived from the racing page's own data comes
- * from "Torn: Racing enhancements" by Lugburz, modified by
- * Reshula & LtCabel — huge thanks to them for the original work
- * and inspiration. Their script:
+ * 🙏 Credit: The idea of showing race results on the racing
+ * page comes from "Torn: Racing enhancements" by Lugburz
+ * (https://www.torn.com/forums.php?p=threads&f=67&t=16154052&b=0&a=0),
+ * later maintained by LtCabel, with Reshula's help on PDA
+ * compatibility — their repo is here:
  * https://github.com/LtCabel/torn-userscripts
- * This HUD is a clean, independent implementation written from
- * scratch; no code was copied from theirs.
+ * Huge thanks to them. This HUD is not a replacement: it is a
+ * separate, much smaller display with a different job (a lighter
+ * page and your place in one corner), and no code was copied
+ * from theirs. If you want the full racing enhancements, use
+ * theirs. MIT licensed.
  *
  * Privacy / trust:
  * - No API key required or requested. Ever.

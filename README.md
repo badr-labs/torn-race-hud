@@ -1,21 +1,17 @@
-# Torn Race HUD (Lite) v1.7.4
+# Torn Race HUD (Lite) v1.7.5
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
-> 🙏 **Proper props / credit:** the idea that predetermined race
-> results can be derived from the racing page's own data comes
-> from **“Torn: Racing enhancements” by Lugburz, modified by
-> Reshula & LtCabel** — huge thanks to them for the original work
-> and inspiration. Go check out the original:
-> [Lugburz's forum thread](https://www.torn.com/forums.php?p=threads&f=67&t=16154052&b=0&a=0)
-> · [LtCabel's repo](https://github.com/LtCabel/torn-userscripts)
->
-> This HUD is not a replacement for theirs —
-> it is a separate, much smaller display with a different job (a
-> lighter racing page and your place in one corner). If you want
-> the full racing enhancements, use theirs. This is a clean,
-> independent implementation written from scratch; no code was
-> copied from theirs.
+> 🙏 **Credit:** The idea of showing race results on the racing
+> page comes from
+> [“Torn: Racing enhancements” by Lugburz](https://www.torn.com/forums.php?p=threads&f=67&t=16154052&b=0&a=0),
+> later maintained by LtCabel, with Reshula's help on PDA
+> compatibility — [their repo is here](https://github.com/LtCabel/torn-userscripts).
+> Huge thanks to them. This HUD is not a replacement: it is a
+> separate, much smaller display with a different job (a lighter
+> page and your place in one corner), and no code was copied
+> from theirs. If you want the full racing enhancements, use
+> theirs. MIT licensed.
 
 The racing leaderboard moves fast and the track canvas can slow down
 weak laptops and phones. This shows your place in a small fixed badge
@@ -107,6 +103,8 @@ and hides the heavy bits.
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.7.5** — credit wording synced across script header, README, and install page.
 
 - **1.7.4** — wording cleanup in description.
 
