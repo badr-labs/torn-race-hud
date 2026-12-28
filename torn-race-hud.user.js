@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.7.2
+// @version      1.7.3
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,11 +14,11 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.7.2 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.7.3 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
- * fixed badge (and the tab title on desktop) and hides the heavy bits.
+ * fixed badge and hides the heavy bits.
  * Race outcomes are predetermined once a race starts. This script
  * is standalone: it listens to the racing page's own data responses
  * (jQuery ajaxComplete, fetch, XHR), decodes the interval data the
@@ -707,15 +707,6 @@
     ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ hud.addEventListener(ev,function(){ clearTimeout(pressTimer); }); });
     hud.addEventListener('click', function(e){ e.stopPropagation(); });
 
-    var originalTitle = document.title;
-    function restoreTitle() {
-        if (!/^(🏁|\[\d+(?:st|nd|rd|th)\/)/.test(document.title)) return;
-        // originalTitle can be empty at document-start; then just
-        // strip our prefix and keep Torn's own title text.
-        document.title = originalTitle ||
-            document.title.replace(/^🏁 [^·]*· /, '')
-                          .replace(/^\[\d+(?:st|nd|rd|th)\/\d+\] /, '');
-    }
     var lastSig = null;
     var lockedFinal = null;
     var seenRacing = false;     // own row was .status.racing this race
@@ -813,7 +804,6 @@
         var already=lockedFinal&&lockedFinal.place===rankNum&&lockedFinal.total===total&&lockedFinal.crashed===!!crashed;
         lockedFinal={place:rankNum,total:total,crashed:!!crashed,totalTime:extra.totalTime!=null?extra.totalTime:(lockedFinal&&lockedFinal.totalTime),bestLap:extra.bestLap!=null?extra.bestLap:(lockedFinal&&lockedFinal.bestLap),crashLap:extra.crashLap!=null?extra.crashLap:(lockedFinal&&lockedFinal.crashLap)};
         finalState=lockedFinal; renderHud();
-        document.title='🏁 '+ordinal(rankNum)+'/'+total+(crashed?' 💥':'')+' · '+originalTitle;
     }
 
     function tick() {
@@ -825,7 +815,6 @@
             // re-shows it without needing a refresh.
             setLiteActive(false);
             hud.style.display = 'none';
-            restoreTitle();
             return;
         }
         setLiteActive(true);
@@ -981,7 +970,6 @@
         liveState={place:placeNum,total:total,crashed:crashed};
         if(isFinal) lockFinal(predictedFinal?scrollPlace:placeNum,total,crashed||/crashed/i.test(scrollText));
         else renderHud();
-        if(!lockedFinal) document.title='['+ordinal(placeNum)+'/'+total+'] '+originalTitle;
     }
 
     function scanExistingPageData() {

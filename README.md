@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.7.2
+# Torn Race HUD (Lite) v1.7.3
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -14,15 +14,14 @@ Free userscript by **Bad-R [2733604]**. MIT licensed.
 
 The racing leaderboard moves fast and the track canvas can slow down
 weak laptops and phones. This shows your place in a small fixed badge
-(and in the tab title on desktop) and hides the heavy bits.
+and hides the heavy bits.
 
 ## Features
 
 - **Lite mode** — hides the track canvas, leaderboard car images, and
   animations/transitions. Active only on the live race view
   (leaderboard on screen); stats/log/other racing tabs are untouched.
-- **Live place** — badge top-right, e.g. `3rd / 28`; desktop tab
-  title shows `[3rd/28]` so you can glance from another tab.
+- **Live place** — badge top-right, e.g. `3rd / 28`.
 - **🏁 Predicted final, standalone** — race outcomes are
   predetermined once a race starts. No second script needed: this
   script listens to the racing page's own data responses
@@ -104,6 +103,8 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
+- **1.7.3** — removed browser tab-title rewrite entirely; place is shown in the HUD only.
+
 - **1.7.2** — removed desktop popups and use-case wording from the description; HUD-only display, use it however you like.
 
 - **1.7.1** — rollback: v1.7 was broken, restored v1.6 code exactly (version bumped so auto-update pulls the rollback).
@@ -121,8 +122,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **1.3.3** — SPA re-entry fix: returning stats → race reapplies lite hiding (MutationObserver + DOM-presence gate, no refresh).
 - **1.3.2** — lite hiding/HUD scoped to the active race view only
   (`#leaderBoard` present, not `tab=stats`/`log`/etc.); leaving the
-  race view removes the lite style, hides the HUD, and restores the
-  tab title, so track statistics and other racing tabs render
+  race view removes the lite style and hides the HUD, so track statistics and other racing tabs render
   normally. Returning to the race re-shows the locked final.
 - **1.3.1** — gear/name prompt no longer breaks final: cancel, empty, or same name preserves locked final; a changed name re-picks final from cached race results, no refresh needed.
 - **1.3** — two-line Live/Final HUD; accidental tap does nothing, name via ⚙/long-press.
