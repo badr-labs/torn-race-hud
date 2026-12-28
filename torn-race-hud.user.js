@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.4.1
+// @version      1.5
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
-// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
+// @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, speed/skill/penalty extras. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
 // @author       Bad-R [2733604]
 // @license      MIT
 // @match        https://www.torn.com/page.php?sid=racing*
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.4.1 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.5 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -75,6 +75,8 @@
 
     var LS_NAME = 'tornRaceHud.username';
     var LS_ID = 'tornRaceHud.userId';
+    var userStats=null, leavePenalty=0, penaltyTimer=null;
+    var speedState={lastCompletion:null,lastAt:0,mph:null,completion:null,lap:'',raceKey:''};
 
     function lsGet(k) {
         try { return window.localStorage.getItem(k); } catch (e) { return null; }
@@ -172,12 +174,61 @@
         };
     }
     /* COMPUTE_END */
+    /* CSV_START */
+    function csvEscape(v){ v=String(v==null?'':v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }
+    function resultsCsv(computed,fmt){
+        if(!computed||!computed.results) return '';
+        var lines=['position,name,id,time,best_lap,crash_lap'];
+        computed.results.forEach(function(r){
+            lines.push([r.place,r.name,r.userId||'',r.crashed?'crashed':fmt(r.totalTime),
+                r.bestLap!=null?fmt(r.bestLap):'',r.crashLap||''].map(csvEscape).join(','));
+        });
+        return lines.join('\n')+'\n';
+    }
+    function dailyGain(today,base,current){
+        if(!base||base.date!==today) return {base:{date:today,value:current},gain:0};
+        return {base:base,gain:current-base.value};
+    }
+    /* CSV_END */
+
 
     var computedFinal = null;   // {raceId, place, total, crashed, name}
     var computedKey = '';
     var lastComputed = null;    // full results, for name-change re-pick
 
+
+    function updateUserStats(data){
+        if(!data||!data.user) return;
+        var u=data.user, today=new Date().toISOString().slice(0,10);
+        function track(key,val){
+            if(val==null||!isFinite(Number(val))) return null;
+            val=Number(val);
+            var base=null,last=null;
+            try{ base=JSON.parse(lsGet(key+'.base')||'null'); last=JSON.parse(lsGet(key+'.last')||'null'); }catch(e){}
+            if(!base||base.date!==today){
+                base={date:today,value:(last&&last.date!==today)?last.value:val};
+                lsSet(key+'.base',JSON.stringify(base));
+            }
+            lsSet(key+'.last',JSON.stringify({date:today,value:val}));
+            return {value:val,gain:val-base.value};
+        }
+        userStats={skill:track('tornRaceHud.skill',u.racinglevel),
+                   points:track('tornRaceHud.points',u.pointsearned)};
+        if(u.leavepenalty!=null&&isFinite(Number(u.leavepenalty))){
+            leavePenalty=Number(u.leavepenalty);
+            clearTimeout(penaltyTimer);
+            var ms=leavePenalty*1000-Date.now();
+            if(ms>0&&ms<86400000) penaltyTimer=setTimeout(function(){
+                if(CONFIG.notify&&'Notification' in window&&Notification.permission==='granted'){
+                    try{new Notification('You may join an official race now.');}catch(e){}
+                } beep(); if(typeof tick==='function')tick();
+            },ms);
+        }
+        if(u.playername&&u.playername!==myName){myName=u.playername;lsSet(LS_NAME,myName);}
+    }
+
     function handleRaceData(data) {
+        updateUserStats(data);
         var computed = computeResults(data);
         if (!computed) return;
         lastComputed = computed;
@@ -241,6 +292,7 @@
     function findRaceData(obj, depth) {
         if (!obj || typeof obj !== 'object' || depth > 4) return;
         if (obj.raceData && obj.timeData) { handleRaceData(obj); return; }
+        if (obj.user && (obj.user.racinglevel!=null||obj.user.leavepenalty!=null)) updateUserStats(obj);
         for (var k in obj) {
             if (Object.prototype.hasOwnProperty.call(obj, k)) {
                 findRaceData(obj[k], depth + 1);
@@ -471,6 +523,69 @@
     var timeLine=document.createElement('div');
     timeLine.style.cssText='display:none;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9a9aa0;text-align:right;letter-spacing:.02em;';
     hud.appendChild(accent); hud.appendChild(liveLine); hud.appendChild(finalLine); hud.appendChild(timeLine); hud.appendChild(gear);
+
+    /* Expandable extras footer — collapsed by default, HUD stays clean */
+    var extraBox=document.createElement('div');
+    extraBox.style.cssText='display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:400;color:#c9c9ce;line-height:1.55;min-width:170px;';
+    var extraLines=document.createElement('div');
+    var btnRow=document.createElement('div');
+    btnRow.style.cssText='display:flex;gap:5px;margin-top:6px;flex-wrap:wrap;';
+    function mkBtn(label,fn){
+        var b=document.createElement('button'); b.type='button'; b.textContent=label;
+        b.style.cssText='background:#2c2c2e;color:#eee;border:1px solid #48484a;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;';
+        b.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();fn(b);});
+        b.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
+        btnRow.appendChild(b); return b;
+    }
+    function raceIdNow(){ return (lastComputed&&lastComputed.raceId)||currentRaceKey||''; }
+    function copyText(text,btn,done){
+        function ok(){ if(btn){var o=btn.textContent;btn.textContent=done||'Copied ✓';setTimeout(function(){btn.textContent=o;},1400);} }
+        if(navigator.clipboard&&navigator.clipboard.writeText)
+            navigator.clipboard.writeText(text).then(ok).catch(function(){window.prompt('Copy:',text);});
+        else window.prompt('Copy:',text);
+    }
+    mkBtn('🔗 Link',function(b){ var id=raceIdNow();
+        if(id) copyText('https://www.torn.com/page.php?sid=racing&tab=log&raceID='+id,b,'Copied ✓'); });
+    mkBtn('⬇ CSV',function(b){
+        if(!lastComputed) return;
+        var csv=resultsCsv(lastComputed,fmtTime);
+        var isWebView=/TornPDA|wv;|; wv/i.test(navigator.userAgent);
+        if(isWebView){ copyText(csv,b,'Copied ✓'); return; }
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+        a.download='race_'+(raceIdNow()||'results')+'.csv';
+        document.body.appendChild(a); a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},500);
+    });
+    mkBtn('▶ Playback',function(){ var id=raceIdNow();
+        if(id) window.open('https://www.torn.com/page.php?sid=racing&tab=log&raceID='+id,'_blank'); });
+    extraBox.appendChild(extraLines); extraBox.appendChild(btnRow);
+    var expandBtn=document.createElement('div');
+    expandBtn.textContent='▾ more';
+    expandBtn.style.cssText='font-size:10px;color:#8a8a8e;text-align:right;cursor:pointer;padding-top:2px;letter-spacing:.06em;';
+    var expanded=false;
+    expandBtn.addEventListener('click',function(e){e.stopPropagation();expanded=!expanded;
+        extraBox.style.display=expanded?'block':'none';
+        expandBtn.textContent=expanded?'▴ less':'▾ more'; renderExtra();});
+    expandBtn.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
+    hud.appendChild(extraBox); hud.appendChild(expandBtn);
+    function signed(n,dec){ return (n>0?'+':'')+n.toFixed(dec); }
+    function renderExtra(){
+        if(!expanded) return;
+        var rows=[];
+        if(speedState.completion!=null)
+            rows.push('🏎 '+(speedState.mph!=null?speedState.mph.toFixed(1)+' mph · ':'')+
+                      speedState.completion.toFixed(1)+'%'+(speedState.lap?' · lap '+speedState.lap:''));
+        if(userStats&&userStats.skill)
+            rows.push('Skill '+userStats.skill.value.toFixed(5)+' ('+signed(userStats.skill.gain,5)+' today)');
+        if(userStats&&userStats.points)
+            rows.push('Points '+Math.round(userStats.points.value)+' ('+signed(userStats.points.gain,0)+' today)');
+        var ms=leavePenalty*1000-Date.now();
+        if(ms>0) rows.push('⏳ Official race at '+new Date(leavePenalty*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+
+                           ' ('+Math.ceil(ms/60000)+' min)');
+        extraLines.innerHTML=rows.length?rows.join('<br>'):'<span style="color:#8a8a8e">Waiting for race data…</span>';
+    }
+
     function mountHud() {
         if (hud.parentNode) return;
         if (document.body) document.body.appendChild(hud);
@@ -579,7 +694,7 @@
             timeLine.textContent=bits.join('  ·  ');
             timeLine.style.display=bits.length?'block':'none';
         } else { finalVal.textContent='—'; finalVal.style.color='#8a8a8e'; accent.style.background='#69a832'; timeLine.style.display='none'; }
-        hud.style.display='flex';
+        hud.style.display='flex'; renderExtra();
     }
     function paint(rankText,total,extra,colour){ // unknown badge
         liveVal.textContent=rankText+' / '+total; liveVal.style.color=colour;
@@ -678,6 +793,32 @@
                  computedFinal.raceId === raceKey)) {
             lockFinal(computedFinal.place, computedFinal.total, computedFinal.crashed, computedFinal);
         }
+
+
+        // Speed / completion / lap from DOM (no API): completion delta
+        // over elapsed time x total race distance (laps x track length).
+        try{
+            var compEl=document.querySelector('#racingdetails .pd-completion');
+            var lapEl=document.querySelector('#racingdetails .pd-lap');
+            var trackEl=document.querySelector('#racingupdatesnew .track-info[data-length], .track-info[data-length]');
+            var titleEl=document.querySelector('#racingupdatesnew .title-black');
+            var comp=compEl?parseFloat(compEl.textContent):NaN;
+            if(isFinite(comp)){
+                var nowMs=Date.now();
+                if(speedState.raceKey!==raceKey){speedState.lastCompletion=null;speedState.mph=null;speedState.raceKey=raceKey;}
+                var lenMi=trackEl?parseFloat(trackEl.getAttribute('data-length')):NaN;
+                var lapsN=titleEl?parseInt((titleEl.textContent.split(' - ')[1]||''),10):NaN;
+                if(speedState.lastCompletion!=null&&nowMs>speedState.lastAt&&
+                   isFinite(lenMi)&&isFinite(lapsN)&&comp>=speedState.lastCompletion){
+                    var mph=(comp-speedState.lastCompletion)/100*lapsN*lenMi/
+                            ((nowMs-speedState.lastAt)/3600000);
+                    if(isFinite(mph)&&mph>=0&&mph<400) speedState.mph=mph;
+                }
+                speedState.lastCompletion=comp; speedState.lastAt=nowMs;
+                speedState.completion=comp;
+                speedState.lap=lapEl?lapEl.textContent.trim():'';
+            }
+        }catch(e){}
 
         var myRow = findMyRow(board, rows);
         if (!myRow) {
