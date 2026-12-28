@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.3
+# Torn Race HUD (Lite) v1.3.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -66,7 +66,7 @@ weak laptops and phones. This shows your place in a small fixed badge
 3. Open the Raceway in TornPDA — badge appears top-right.
    If your name isn't auto-detected, tap the badge and type it once.
 
-> **Updating:** v1.3 adds `@updateURL` / `@downloadURL`, but
+> **Updating:** v1.2.2 adds `@updateURL` / `@downloadURL`, but
 > TornPDA won't auto-update a copy installed before those existed.
 > Manually update/reinstall **once** from
 > https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
@@ -88,7 +88,9 @@ weak laptops and phones. This shows your place in a small fixed badge
 
 ## Changelog
 
-- **1.3** — auto-update: added `@updateURL` and `@downloadURL`
+- **1.3.1** — gear/name prompt no longer breaks final: cancel, empty, or same name preserves locked final; a changed name re-picks final from cached race results, no refresh needed.
+- **1.3** — two-line Live/Final HUD; accidental tap does nothing, name via ⚙/long-press.
+- **1.2.2** — auto-update: added `@updateURL` and `@downloadURL`
   (raw GitHub). TornPDA users on ≤1.2.1 must manually
   update/reinstall once; auto update checks work after that.
 
@@ -116,7 +118,3 @@ weak laptops and phones. This shows your place in a small fixed badge
 - **1.0.1** — fix false final: `(best: ...)`/`.race-place` from results or other scripts mid-race no longer locks final or notifies. Final only on finished/crashed row status, or non-racing status with place stable 3 polls. Live place now reads `.race-place` when present.
 
 - **1.0** — first public release: lite mode, live + final place, official points, TornPDA compatible, auto username + tap-to-set, mobile safe-area badge. No API key.
-
-
-## v1.3
-HUD shows two lines: `Live: XX / XX` and `Final: XX / XX` (or `Final: —`). Tapping the panel does nothing; use the small ⚙ or long-press to set/change racer name.

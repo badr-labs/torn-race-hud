@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.3
+// @version      1.3.1
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash alert, and official racing points. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.3 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.3.1 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -161,10 +161,12 @@
 
     var computedFinal = null;   // {raceId, place, total, crashed, name}
     var computedKey = '';
+    var lastComputed = null;    // full results, for name-change re-pick
 
     function handleRaceData(data) {
         var computed = computeResults(data);
         if (!computed) return;
+        lastComputed = computed;
         var key = computed.raceId + '|' + computed.status + '|' +
                   computed.total;
         // Same race/status already processed: still allow a name
@@ -204,6 +206,18 @@
         if (typeof tick === 'function') tick();
     }
 
+    function repickComputedFinal() {
+        if (!lastComputed) return false;
+        for (var i = 0; i < lastComputed.results.length; i++) {
+            var r = lastComputed.results[i];
+            if ((myName && r.name === myName) || (myId && r.userId && r.userId === String(myId))) {
+                computedFinal = {raceId:lastComputed.raceId, place:r.place, total:lastComputed.total, crashed:r.crashed, totalTime:r.totalTime, bestLap:r.bestLap, name:r.name};
+                computedKey = lastComputed.raceId+'|'+lastComputed.status+'|'+lastComputed.total+'|'+r.place+'|'+r.crashed;
+                return true;
+            }
+        }
+        return false;
+    }
     function tryParseRaceJson(text) {
         if (!text || typeof text !== 'string') return;
         if (text.indexOf('raceData') === -1) return;
@@ -414,23 +428,21 @@
         }
         var entered = window.prompt(
             'Your Torn racer name (as shown in the leaderboard):', myName || '');
-        if (entered === null) return;
+        if (entered === null) { renderHud(); return; } // cancel: preserve final
         var cleaned = cleanName(entered) || entered.trim();
-        if (cleaned) {
-            myName = cleaned;
-            lsSet(LS_NAME, myName);
-            lastSig = null;
-            lockedFinal = null;
-            computedFinal = null;
-            computedKey = '';
-            seenRacing = false;
-            stablePlace = null;
-            stablePolls = 0; liveState=null; finalState=null;
-            tick();
-        }
+        if (!cleaned || cleaned === myName) { renderHud(); return; } // same/empty: preserve
+        myName = cleaned;
+        lsSet(LS_NAME, myName);
+        lastSig = null;
+        // Re-pick final from cached race results; never discard it.
+        if (!repickComputedFinal()) { /* keep old lockedFinal until new data */ }
+        else { lockedFinal = null; finalState = null; }
+        seenRacing = false; stablePlace = null; stablePolls = 0;
+        tick(); renderHud();
     }
-    gear.addEventListener('click', function(e){ e.stopPropagation(); openNamePrompt(); });
     var pressTimer=null;
+    gear.addEventListener('pointerdown', function(e){ e.stopPropagation(); clearTimeout(pressTimer); });
+    gear.addEventListener('click', function(e){ e.stopPropagation(); e.preventDefault(); openNamePrompt(); });
     hud.addEventListener('pointerdown', function(){ pressTimer=setTimeout(openNamePrompt,700); });
     ['pointerup','pointerleave','pointercancel'].forEach(function(ev){ hud.addEventListener(ev,function(){ clearTimeout(pressTimer); }); });
     hud.addEventListener('click', function(e){ e.stopPropagation(); });
