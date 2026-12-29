@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.7.5
+# Torn Race HUD (Lite) v1.7.6
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -110,6 +110,8 @@ Didn't work? Copy this link:
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.7.6** — panel dropped below the news ticker (76px desktop, 96px ≤900px, 112px ≤600px) so it no longer covers top controls on smaller screens.
 
 - **1.7.5** — credit wording synced across script header, README, and install page.
 

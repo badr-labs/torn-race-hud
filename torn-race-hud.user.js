@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.7.5
+// @version      1.7.6
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -492,11 +492,16 @@
             '#leaderBoard *, .drivers-list *, .track-info-wrap * {' +
             '  transition: none !important; animation: none !important; }' : '',
         '#torn-race-final-hud {',
-        '  top: calc(10px + env(safe-area-inset-top, 0px)) !important;',
+        '  top: calc(76px + env(safe-area-inset-top, 0px)) !important;',
         '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
+        '}',
+        '@media (max-width: 900px) {',
+        '  #torn-race-final-hud {',
+        '    top: calc(96px + env(safe-area-inset-top, 0px)) !important; }',
         '}',
         '@media (max-width: 600px) {',
         '  #torn-race-final-hud { font-size: 14px !important;',
+        '    top: calc(112px + env(safe-area-inset-top, 0px)) !important;',
         '    padding: 6px 10px !important; max-width: 55vw; }',
         '}'
     ].join('\n');
@@ -515,7 +520,7 @@
     var hud = document.createElement('div');
     hud.id = 'torn-race-final-hud';
     hud.style.cssText = [
-        'position:fixed', 'top:14px', 'right:14px', 'z-index:999999',
+        'position:fixed', 'top:76px', 'right:10px', 'z-index:999999',
         'padding:8px 14px', 'border-radius:6px',
         'background:#1f1f1f', 'border:1px solid #3a3a3a',
         'border-left:4px solid #69a832',
