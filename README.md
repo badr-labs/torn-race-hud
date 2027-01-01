@@ -9,8 +9,7 @@ Free userscript by **Bad-R [2733604]**. MIT licensed.
 > compatibility — [their repo is here](https://github.com/LtCabel/torn-userscripts).
 > Huge thanks to them. This HUD is not a replacement: it is a
 > separate, much smaller display with a different job (a lighter
-> page and your place planted in the Raceway banner, or in one
-> corner if you prefer it floating), and no code was copied
+> page and your place planted in the Raceway banner), and no code was copied
 > from theirs. If you want the full racing enhancements, use
 > theirs. MIT licensed.
 
@@ -23,20 +22,15 @@ and hides the heavy bits.
 - **Lite mode** — hides the track canvas, leaderboard car images, and
   animations/transitions. Active only on the live race view
   (leaderboard on screen); stats/log/other racing tabs are untouched.
-- **Banner mode (desktop default)** — the HUD is planted inside
-  the Torn City Raceway banner, right side, so nothing floats
-  over page controls; native Racing Skill stays on the left and
-  shows the precise value + today's gain in place (e.g.
-  `77.51655` / `+0.00547 today`, restored when you switch to
-  floating or leave the race view). The banner layout is a
-  narrower, taller card that uses the banner's spare height
-  without filling it — Live/Final side by side, no border or
-  scrollbar, nothing cut off, with a subtle accent rail that
-  turns podium colours / red on a crash.
-  Tap **⛶ banner / 🗔 floating** in the panel footer to switch;
-  the choice is remembered. Small screens, TornPDA, or no
-  reliable banner anchor automatically use the floating panel
-  below the news ticker.
+- **Banner only** — the HUD is planted inside the Torn City
+  Raceway banner, right side, on desktop, narrow laptop and
+  TornPDA, appearing once directly in the banner with no load
+  bounce. Native Racing Skill on desktop shows precise value +
+  today's gain in place. Live/Final side by side, fixed-width
+  stable values, no border/scrollbar, single accent rail:
+  green normally, gold/silver/bronze podium, red crash.
+  HUD stays live on all racing pages; lite hiding only in the
+  live race view, so statistics track images are untouched.
 - **Live place** — e.g. `3rd / 28`.
 - **🏁 Predicted final, standalone** — race outcomes are
   predetermined once a race starts. No second script needed: this
@@ -53,8 +47,7 @@ and hides the heavy bits.
 - **Crash indicator 💥** — shown in the HUD as soon as a crash
   is known, with the crash lap number.
 - **Auto username** — detected from the page header/sidebar profile
-  link and cached in `localStorage` on your own device. Tap/click
-  the badge anytime to set or change it manually.
+  link and cached in `localStorage` on your own device. Long-press the panel to set/change it manually if ever needed.
 - **👁 Watch another racer** — search/select any racer in the race
   (picker in the extras panel, options from the computed results
   with their final places); a watch line under FINAL shows their
@@ -62,10 +55,7 @@ and hides the heavy bits.
   yours, e.g. `👁 Capo_  L 9th · 🏁 4th / 69`. The choice is
   remembered in `localStorage` across races — if they aren't in
   the current race it reads `not in race`. ✕ stops watching.
-- **Persistent extras panel (expanded by default)** — the panel
-  stays open instead of hiding behind a dropdown; collapse it
-  with ▴ less if you prefer, and that choice is remembered in
-  `localStorage` across reloads and races. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance) and lap (completion % tracked internally for speed, not displayed); racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown showing when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
+- **Static extras panel** — always expanded, no toggles. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance) and lap (completion % tracked internally for speed, not displayed); racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown showing when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
 - **Mobile-safe** — small badge, safe-area aware, works in TornPDA.
 
 ## Trust / privacy
@@ -76,8 +66,7 @@ and hides the heavy bits.
 - **Read-only display.** It reads the racing page you are already
   viewing and changes how it looks. No clicking, joining, leaving,
   or any automation.
-- Only storage: racer name/ID, watched racer, panel
-  expanded/collapsed + banner/floating choice + skill daily baseline in
+- Only storage: racer name/ID, watched racer, skill daily baseline in
   `localStorage` (`tornRaceHud.*`) on your device.
 - Single file, no `@require`, no GM-only APIs — read the code before
   installing, it's short.
