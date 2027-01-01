@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.2
+// @version      1.9.3
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.2 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.3 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -932,13 +932,27 @@
             // banner 320x141, hud 304x129, top:50%+translateY
             // landed at offset 47 instead of 6 - containing
             // block % resolution is not the banner here).
+            // Narrow .banner includes the Racing Skill bar on
+            // top (DOM: skill 36x13 at top11, banner 320x141):
+            // centre in the image area below that bar, not the
+            // whole element, or card covers the skill text.
+            var bannerTopOff = 0;
+            if (anchorRect.width < 620) {
+                var skillEl2 = document.querySelector(
+                    '#racingMainContainer div.skill');
+                bannerTopOff = 35;
+                if (skillEl2) bannerTopOff = Math.max(35,
+                    skillEl2.getBoundingClientRect().bottom -
+                    anchorRect.top + 12);
+            }
+            var availH = Math.max(60, anchorH - bannerTopOff);
             var fitScale = Math.min(1,
-                (anchorH - 8) / Math.max(needH, 1));
+                (availH - 8) / Math.max(needH, 1));
             // !important belt-and-braces: own <=600px float rule
             // once pinned banner card at top:112px !important
             // (DOM: top -100.2px still offsetTop 112).
-            hud.style.setProperty('top', Math.max(4,
-                (anchorH - needH * fitScale) / 2) + 'px', 'important');
+            hud.style.setProperty('top', bannerTopOff + Math.max(4,
+                (availH - needH * fitScale) / 2) + 'px', 'important');
             hud.style.setProperty('position', 'absolute', 'important');
             hud.style.transformOrigin = 'right top';
             hud.style.transform = fitScale < 1 ?
@@ -947,8 +961,8 @@
             // offsetTop 112 inside .banner - Torn banner padding/
             // containing-block quirk). Measure actual offset and
             // shift top by the error so card truly centres.
-            var wantOff = Math.max(4,
-                (anchorH - needH * fitScale) / 2);
+            var wantOff = bannerTopOff + Math.max(4,
+                (availH - needH * fitScale) / 2);
             var gotOff = hud.getBoundingClientRect().top -
                 anchor.getBoundingClientRect().top;
             if (Math.abs(gotOff - wantOff) > 1)

@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.9.2
+# Torn Race HUD (Lite) v1.9.3
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.9.3** — narrow banner card centres in the banner image below the Racing Skill bar, scaled to that area.
 
 - **1.9.2** — banner top/position set with !important; own small-screen float CSS was pinning the card at offsetTop 112.
 
