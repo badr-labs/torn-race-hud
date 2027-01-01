@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.1.7
+// @version      2.1.8
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.1.7 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.8 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -545,12 +545,12 @@
     hud.title = 'Live and final place. Tap ⚙ to set/change racer name.';
     hud.style.flexDirection='column'; hud.style.alignItems='stretch'; hud.style.cursor='default'; hud.style.gap='2px';
     var liveLine=document.createElement('div'), finalLine=document.createElement('div');
-    liveLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:16px;';
-    finalLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:16px;';
+    liveLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:6px;';
+    finalLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:6px;';
     var liveLabel=document.createElement('span'); liveLabel.textContent='LIVE'; liveLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
-    var liveVal=document.createElement('span'); liveVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;display:inline-block;min-width:9ch;text-align:right;';
+    var liveVal=document.createElement('span'); liveVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;display:inline-block;min-width:8ch;text-align:right;';
     var finalLabel=document.createElement('span'); finalLabel.textContent='FINAL'; finalLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
-    var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;display:inline-block;min-width:9ch;text-align:right;';
+    var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;display:inline-block;min-width:8ch;text-align:right;';
     var gear=document.createElement('span'); gear.textContent='⚙'; gear.title='Set/change racer name';
     gear.style.cssText='display:none;position:absolute;top:3px;right:6px;font-size:10px;color:#6e6e73;cursor:pointer;padding:2px;opacity:.7;';
     hud.style.position='fixed'; hud.style.paddingLeft='16px'; hud.style.paddingRight='18px';

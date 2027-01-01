@@ -1,4 +1,4 @@
-# Race HUD — design notes (v2.1.7, banner mode 1 Jan 2027)
+# Race HUD — design notes (v2.1.8, banner mode 1 Jan 2027)
 
 Repo: https://github.com/badr-labs/torn-race-hud
 Install: https://badr-labs.github.io/torn-race-hud/
