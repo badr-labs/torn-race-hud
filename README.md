@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.9.9
+# Torn Race HUD (Lite) v2.0.0
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **2.0.0** — banner mode stable everywhere; PDA dancing fixed (no transition feeding the self-correct loop, wider scale hysteresis).
 
 - **1.9.9** — PDA banner shrink pulse fixed with scale hysteresis + smooth transition.
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.9
+// @version      2.0.0
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.9 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.0.0 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -953,10 +953,10 @@
                 (availH - 8) / Math.max(needH, 1));
             // PDA pulse: anchor/need measurements jitter a few
             // px each tick; ignore tiny scale changes.
-            if (Math.abs(fitScale - lastFitScale) < 0.03)
+            if (Math.abs(fitScale - lastFitScale) < 0.05)
                 fitScale = lastFitScale;
             else lastFitScale = fitScale;
-            hud.style.transition = 'transform .18s ease, top .18s ease';
+            hud.style.transition = 'none'; // transition fed self-correct loop, dancing
             // !important belt-and-braces: own <=600px float rule
             // once pinned banner card at top:112px !important
             // (DOM: top -100.2px still offsetTop 112).
