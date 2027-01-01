@@ -1,4 +1,4 @@
-# Race HUD — design notes (v2.1.2, banner mode 1 Jan 2027)
+# Race HUD — design notes (v2.1.3, banner mode 1 Jan 2027)
 
 Repo: https://github.com/badr-labs/torn-race-hud
 Install: https://badr-labs.github.io/torn-race-hud/
@@ -41,6 +41,7 @@ Idea from "Torn: Racing enhancements" by Lugburz (forum t=16154052), later maint
 - v2.1.0 Ahmed: remove floating, banner only. hudMode forced banner, modeBtn hidden; fallback path retained for missing anchor only.
 - v2.1.1 Ahmed: remove less, static expanded. expanded forced true, expandBtn hidden.
 - v2.1.2 finalVal nowrap; placedOnce gate renderHud display until applyPlacement completes.
+- v2.1.3 load bounce: placedOnce only inBanner + anchor size stable 2 ticks; render gate placedOnce&&inBanner.
 - v1.7 polish broke live; rolled back to v1.6 code as 1.7.1, then 1.7.2-1.7.6 small fixes only. Don't reintroduce v1.7 changes without diagnosis.
 - Forum post HTML source (not BBCode), centered title/headings, screenshots reply by Ahmed.
 - Market Edge cross-promo quiet only; trials expire quietly, no bump, seem cool not desperate.

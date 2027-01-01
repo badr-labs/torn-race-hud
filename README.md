@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v2.1.2
+# Torn Race HUD (Lite) v2.1.3
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **2.1.3** — HUD appears once directly in banner after anchor layout stable two ticks; no bounce/off-position load frame.
 
 - **2.1.2** — FINAL value no longer wraps; HUD hidden until first banner placement, no random floating flash on load.
 
