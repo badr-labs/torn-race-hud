@@ -1,4 +1,4 @@
-# Race HUD — design notes (v1.9.0, banner mode 1 Jan 2027)
+# Race HUD — design notes (v1.9.1, banner mode 1 Jan 2027)
 
 Repo: https://github.com/badr-labs/torn-race-hud
 Install: https://badr-labs.github.io/torn-race-hud/
@@ -28,6 +28,7 @@ Idea from "Torn: Racing enhancements" by Lugburz (forum t=16154052), later maint
 - v1.8.8 (Ahmed PDA screenshot): v1.8.7 offset math wrong (skill rect spans banner), card tiny over icons. Small anchor now = full-width (≥82vw) 80-220px descendant of #racingMainContainer with background-image or IMG, smallest height; centre+scale in it.
 - v1.8.9 DOM (Ahmed console, innerWidth 331): div.skill 36x13, .banner.top-round 320x141 bg header/banners, .header-wrap 320x195 (banner+icons), .racing-main-wrap 320x3469. Anchor = #racingMainContainer .banner primary all widths; fallback search excludes hud/ancestors (HierarchyRequestError: hud matched own bg search).
 - v1.9.0 DOM: hud 304x129 parent .banner, banner 320x141 pos relative, top50%+translateY(-50%) gave offset47 not 6. Centre via px top=(anchorH-needH*fit)/2, transform scale only, origin right top, all widths.
+- v1.9.1 DOM: pos absolute margin0 offsetParent .banner offsetTop112 despite top5.9px. Self-correct: measure hud-anchor offset, shift top by want-got.
 - v1.7 polish broke live; rolled back to v1.6 code as 1.7.1, then 1.7.2-1.7.6 small fixes only. Don't reintroduce v1.7 changes without diagnosis.
 - Forum post HTML source (not BBCode), centered title/headings, screenshots reply by Ahmed.
 - Market Edge cross-promo quiet only; trials expire quietly, no bump, seem cool not desperate.

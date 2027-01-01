@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.9.0
+# Torn Race HUD (Lite) v1.9.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.9.1** — banner card self-corrects its top from measured offset (Torn banner quirk pushed it ~106px low).
 
 - **1.9.0** — banner card centred with deterministic px top (percent/translate landed low on PDA/narrow), scaled to banner height.
 
