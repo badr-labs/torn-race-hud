@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.5
+# Torn Race HUD (Lite) v1.8.6
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.6** — banner mode now plants on TornPDA/small screens too (card spans most of the banner, keeps its own skill line); floating remains the toggle/fallback.
 
 - **1.8.5** — banner card 272px and lap line given priority width so `lap 100/100` is never cropped by the buttons.
 

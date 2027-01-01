@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.5
+// @version      1.8.6
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.5 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.6 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -705,7 +705,7 @@
             // Banner mode normally shows precise skill + gain in the
             // native Racing Skill element; only fall back to a HUD
             // skill line when that element was not found/augmented.
-            if(inBanner&&rows.length)
+            if(inBanner&&window.innerWidth>=900&&rows.length)
                 rows[0]+=' · skill '+signed(userStats.skill.gain,5)+' today';
             else if(inBanner)
                 rows.push('Skill '+userStats.skill.value.toFixed(5)+' ('+signed(userStats.skill.gain,5)+' today)');
@@ -729,8 +729,10 @@
      * (#racingMainContainer, native Racing Skill on the left) so
      * nothing floats over page controls. Anchor heuristic: climb
      * from the native div.skill to the smallest wide, banner-height
-     * ancestor. Any doubt -> floating fallback (also on small
-     * screens / TornPDA). Choice remembered in localStorage. */
+     * ancestor. Any doubt -> floating fallback. Small screens /
+     * TornPDA plant too (Ahmed, 1 Jan 2027): card spans most of
+     * the banner width and keeps its own skill line, since the
+     * native skill badge sits behind it. Choice remembered. */
     var hudMode = lsGet(LS_MODE) === 'float' ? 'float' : 'banner';
     var bannerAnchor = null;
     function findBannerAnchor() {
@@ -739,7 +741,8 @@
         var el = skill.parentNode, best = null;
         while (el && el !== document.body && el !== document.documentElement) {
             var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
-            if (r && r.width >= 620 && r.height >= 90 && r.height <= 300) {
+            var minW = window.innerWidth < 900 ? Math.min(300, window.innerWidth * 0.8) : 620;
+            if (r && r.width >= minW && r.height >= 90 && r.height <= 300) {
                 best = el; break; // smallest banner-sized ancestor
             }
             if (el.id === 'racingMainContainer') break;
@@ -747,7 +750,7 @@
         }
         if (!best || !isVisibleEl(best)) return null;
         var br = best.getBoundingClientRect();
-        if (br.width < 620 || br.height < 90) return null;
+        if (br.width < (window.innerWidth < 900 ? Math.min(300, window.innerWidth * 0.8) : 620) || br.height < 90) return null;
         return best;
     }
     /* Native Racing Skill augmentation (banner mode only): the
@@ -805,8 +808,8 @@
     }
     function applyPlacement() {
         modeBtn.textContent = hudMode === 'banner' ? '⛶ banner' : '🗔 floating';
-        var anchor = (hudMode === 'banner' && window.innerWidth >= 900)
-            ? findBannerAnchor() : null;
+        var smallScreen = window.innerWidth < 900;
+        var anchor = hudMode === 'banner' ? findBannerAnchor() : null;
         if (anchor) {
             bannerAnchor = anchor;
             if (window.getComputedStyle &&
@@ -816,11 +819,12 @@
             hud.className = 'torn-race-hud-banner';
             inBanner = true;
             hud.style.position = 'absolute';
-            hud.style.top = '50%'; hud.style.right = '10px';
+            hud.style.top = '50%'; hud.style.right = smallScreen ? '8px' : '10px';
             // A little narrower and taller than v1.8.1: use the
             // banner's wasted vertical space without filling it.
             hud.style.boxSizing = 'border-box';
-            hud.style.width = '272px'; hud.style.maxWidth = '40%';
+            hud.style.width = smallScreen ? 'calc(100% - 16px)' : '272px';
+            hud.style.maxWidth = smallScreen ? '340px' : '40%';
             hud.style.padding = '7px 12px 6px 15px';
             hud.style.fontSize = '13px'; hud.style.gap = '3px';
             hud.style.minHeight = expanded ?
@@ -889,7 +893,7 @@
             hud.style.transformOrigin = 'right center';
             hud.style.transform = 'translateY(-50%)' +
                 (fitScale < 1 ? ' scale(' + fitScale.toFixed(3) + ')' : '');
-            syncNativeSkill();
+            if (smallScreen) restoreNativeSkill(); else syncNativeSkill();
         } else {
             bannerAnchor = null; inBanner = false;
             restoreNativeSkill();
