@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.3
+// @version      1.9.4
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.3 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.4 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -987,8 +987,9 @@
             hud.style.outline = ''; hud.style.borderRadius = '6px';
             hud.style.boxShadow = '0 3px 10px rgba(0,0,0,0.65)';
             hud.style.justifyContent = 'center';
-            hud.style.scrollbarWidth = ''; hud.style.msOverflowStyle = '';
-            hud.style.overflow = ''; hud.style.zIndex = '999999';
+            hud.style.scrollbarWidth = 'none';
+            hud.style.msOverflowStyle = 'none';
+            hud.style.overflow = 'hidden'; hud.style.zIndex = '999999';
             hud.style.background = '#1f1f1f';
             hud.style.padding = '8px 18px 8px 16px'; hud.style.fontSize = '16px';
             hud.style.gap = '2px';
