@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.1
+// @version      1.8.2
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -493,6 +493,8 @@
         CONFIG.liteMode ?
             '#leaderBoard *, .drivers-list *, .track-info-wrap * {' +
             '  transition: none !important; animation: none !important; }' : '',
+        '#torn-race-final-hud { scrollbar-width: none !important; -ms-overflow-style: none !important; }',
+        '#torn-race-final-hud::-webkit-scrollbar { display: none !important; width: 0 !important; height: 0 !important; }',
         '#torn-race-final-hud.torn-race-hud-float {',
         '  top: calc(76px + env(safe-area-inset-top, 0px)) !important;',
         '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
@@ -808,58 +810,79 @@
             hud.className = 'torn-race-hud-banner';
             inBanner = true;
             hud.style.position = 'absolute';
-            hud.style.top = '50%'; hud.style.right = '8px';
-            // Scale down only if a short banner cannot hold the
-            // compact layout, so nothing is ever cut off.
+            hud.style.top = '50%'; hud.style.right = '10px';
+            // A little narrower and taller than v1.8.1: use the
+            // banner's wasted vertical space without filling it.
+            hud.style.boxSizing = 'border-box';
+            hud.style.width = '300px'; hud.style.maxWidth = '42%';
+            hud.style.padding = '7px 12px 6px 15px';
+            hud.style.fontSize = '13px'; hud.style.gap = '3px';
+            hud.style.minHeight = expanded ?
+                'min(112px, calc(100% - 12px))' : '';
+            hud.style.maxHeight = 'calc(100% - 8px)';
+            hud.style.overflow = 'hidden'; hud.style.zIndex = '5';
+            hud.style.scrollbarWidth = 'none';
+            hud.style.msOverflowStyle = 'none';
+            // No border/edge artifact in the banner (the white
+            // right-hand bar in Ahmed's screenshot); the accent
+            // rail inside carries podium/crash state instead.
+            hud.style.border = 'none'; hud.style.outline = 'none';
+            hud.style.borderRadius = '10px';
+            hud.style.boxShadow = '0 4px 16px rgba(0,0,0,0.38)';
+            hud.style.background = 'linear-gradient(135deg,' +
+                'rgba(10,20,27,0.90),rgba(18,18,18,0.84))';
+            hud.style.justifyContent = 'space-between';
+            topRow.style.flexDirection = 'row';
+            topRow.style.alignItems = 'baseline'; topRow.style.gap = '12px';
+            liveLine.style.gap = '7px'; liveLine.style.flex = '0 0 auto';
+            finalLine.style.gap = '7px'; finalLine.style.flex = '1 1 auto';
+            finalLine.style.justifyContent = 'flex-end';
+            finalLine.style.paddingRight = '9px';
+            liveLabel.style.fontSize = '9px'; finalLabel.style.fontSize = '9px';
+            liveVal.style.fontSize = '15px'; finalVal.style.fontSize = '15px';
+            gear.style.top = '2px'; gear.style.right = '4px';
+            accent.style.left = '7px'; accent.style.width = '2px';
+            accent.style.top = '10px'; accent.style.bottom = '10px';
+            accent.style.opacity = '0.85';
+            watchLine.style.marginTop = '1px'; watchLine.style.paddingTop = '1px';
+            watchLine.style.borderTop = 'none'; watchLine.style.fontSize = '11.5px';
+            timeLine.style.marginTop = '1px'; timeLine.style.paddingTop = '1px';
+            timeLine.style.borderTop = 'none'; timeLine.style.fontSize = '11px';
+            timeLine.style.lineHeight = '1.3';
+            extraBox.style.minWidth = '0'; extraBox.style.marginTop = '3px';
+            extraBox.style.paddingTop = '3px'; extraBox.style.fontSize = '10.5px';
+            extraBox.style.lineHeight = '1.35';
+            extraBox.style.gridTemplateColumns = '1fr auto';
+            extraBox.style.columnGap = '7px'; extraBox.style.alignItems = 'center';
+            extraLines.style.whiteSpace = 'nowrap';
+            extraLines.style.overflow = 'hidden';
+            extraLines.style.textOverflow = 'ellipsis';
+            watchRow.style.gridColumn = '1 / -1';
+            watchRow.style.marginBottom = '4px';
+            watchInput.style.padding = '3px 7px'; watchInput.style.fontSize = '10.5px';
+            watchClear.style.padding = '3px 7px'; watchClear.style.fontSize = '10.5px';
+            watchIcon.style.fontSize = '10.5px';
+            btnRow.style.marginTop = '0'; btnRow.style.gap = '3px';
+            btnRow.style.justifyContent = 'flex-end';
+            btnRow.style.flexWrap = 'nowrap';
+            hudButtons.forEach(function(b) {
+                b.style.padding = '2px 5px'; b.style.fontSize = '10px';
+                b.style.lineHeight = '1.25';
+            });
+            footerRow.style.lineHeight = '1.15';
+            modeBtn.style.paddingTop = '2px'; modeBtn.style.fontSize = '9.5px';
+            expandBtn.style.paddingTop = '2px'; expandBtn.style.fontSize = '9.5px';
+            applyExpanded();
+            // Measure after banner styles are applied. Scale down
+            // only if a short banner cannot hold the layout, so
+            // nothing is cut off and no scrollbar ever appears.
             var anchorH = anchor.getBoundingClientRect().height;
-            var needH = hud.scrollHeight || (expanded ? 118 : 60);
+            var needH = hud.scrollHeight || (expanded ? 118 : 64);
             var fitScale = Math.min(1, (anchorH - 8) / Math.max(needH, 1));
             hud.style.transformOrigin = 'right center';
             hud.style.transform = 'translateY(-50%)' +
                 (fitScale < 1 ? ' scale(' + fitScale.toFixed(3) + ')' : '');
-            hud.style.width = '340px'; hud.style.maxWidth = '46%';
-            // Compact fit: banner is ~120-140px tall, so no
-            // scrolling and nothing may spill past its edges.
-            hud.style.padding = '4px 10px 3px 12px';
-            hud.style.fontSize = '12px'; hud.style.gap = '1px';
-            hud.style.maxHeight = 'calc(100% - 8px)';
-            hud.style.overflow = 'hidden'; hud.style.zIndex = '5';
-            hud.style.background = 'rgba(18,18,18,0.86)';
-            topRow.style.flexDirection = 'row';
-            topRow.style.alignItems = 'baseline'; topRow.style.gap = '10px';
-            liveLine.style.gap = '6px'; liveLine.style.flex = '0 0 auto';
-            finalLine.style.gap = '6px'; finalLine.style.flex = '1 1 auto';
-            finalLine.style.justifyContent = 'flex-end';
-            finalLine.style.paddingRight = '8px';
-            liveLabel.style.fontSize = '9px'; finalLabel.style.fontSize = '9px';
-            liveVal.style.fontSize = '14px'; finalVal.style.fontSize = '14px';
-            gear.style.top = '0'; gear.style.right = '2px';
-            accent.style.top = '5px'; accent.style.bottom = '5px';
-            watchLine.style.marginTop = '0'; watchLine.style.paddingTop = '0';
-            watchLine.style.borderTop = 'none'; watchLine.style.fontSize = '11px';
-            timeLine.style.marginTop = '0'; timeLine.style.paddingTop = '0';
-            timeLine.style.borderTop = 'none'; timeLine.style.fontSize = '10px';
-            timeLine.style.lineHeight = '1.2';
-            extraBox.style.minWidth = '0'; extraBox.style.marginTop = '2px';
-            extraBox.style.paddingTop = '2px'; extraBox.style.fontSize = '10px';
-            extraBox.style.lineHeight = '1.25';
-            extraBox.style.gridTemplateColumns = '1fr auto';
-            extraBox.style.columnGap = '8px'; extraBox.style.alignItems = 'center';
-            watchRow.style.gridColumn = '1 / -1';
-            watchRow.style.marginBottom = '3px';
-            watchInput.style.padding = '1px 6px'; watchInput.style.fontSize = '10px';
-            watchClear.style.padding = '1px 6px'; watchClear.style.fontSize = '10px';
-            watchIcon.style.fontSize = '10px';
-            btnRow.style.marginTop = '0'; btnRow.style.gap = '4px';
-            btnRow.style.flexWrap = 'nowrap';
-            hudButtons.forEach(function(b) {
-                b.style.padding = '1px 6px'; b.style.fontSize = '10px';
-                b.style.lineHeight = '1.2';
-            });
-            footerRow.style.lineHeight = '1';
-            modeBtn.style.paddingTop = '1px'; modeBtn.style.fontSize = '9px';
-            expandBtn.style.paddingTop = '1px'; expandBtn.style.fontSize = '9px';
-            syncNativeSkill(); applyExpanded();
+            syncNativeSkill();
         } else {
             bannerAnchor = null; inBanner = false;
             restoreNativeSkill();
@@ -869,8 +892,15 @@
             hud.style.position = 'fixed';
             hud.style.top = '76px'; hud.style.right = '10px';
             hud.style.transform = ''; hud.style.transformOrigin = '';
-            hud.style.width = '';
+            hud.style.boxSizing = ''; hud.style.width = '';
             hud.style.maxWidth = ''; hud.style.maxHeight = '';
+            hud.style.minHeight = '';
+            hud.style.border = '1px solid #3a3a3a';
+            hud.style.borderLeft = '4px solid #69a832';
+            hud.style.outline = ''; hud.style.borderRadius = '6px';
+            hud.style.boxShadow = '0 3px 10px rgba(0,0,0,0.65)';
+            hud.style.justifyContent = 'center';
+            hud.style.scrollbarWidth = ''; hud.style.msOverflowStyle = '';
             hud.style.overflow = ''; hud.style.zIndex = '999999';
             hud.style.background = '#1f1f1f';
             hud.style.padding = '8px 18px 8px 16px'; hud.style.fontSize = '16px';
@@ -884,7 +914,9 @@
             liveLabel.style.fontSize = '10px'; finalLabel.style.fontSize = '10px';
             liveVal.style.fontSize = '16px'; finalVal.style.fontSize = '16px';
             gear.style.top = '3px'; gear.style.right = '6px';
+            accent.style.left = '0'; accent.style.width = '3px';
             accent.style.top = '10px'; accent.style.bottom = '10px';
+            accent.style.opacity = '';
             watchLine.style.marginTop = '3px'; watchLine.style.paddingTop = '4px';
             watchLine.style.borderTop = '1px dashed rgba(255,255,255,.10)';
             watchLine.style.fontSize = '12px';
@@ -895,12 +927,16 @@
             extraBox.style.paddingTop = '6px'; extraBox.style.fontSize = '11px';
             extraBox.style.lineHeight = '1.55';
             extraBox.style.gridTemplateColumns = '';
+            extraLines.style.whiteSpace = '';
+            extraLines.style.overflow = '';
+            extraLines.style.textOverflow = '';
             extraBox.style.columnGap = ''; extraBox.style.alignItems = '';
             watchRow.style.gridColumn = ''; watchRow.style.marginBottom = '6px';
             watchInput.style.padding = '3px 7px'; watchInput.style.fontSize = '11px';
             watchClear.style.padding = '3px 7px'; watchClear.style.fontSize = '11px';
             watchIcon.style.fontSize = '11px';
             btnRow.style.marginTop = '6px'; btnRow.style.gap = '5px';
+            btnRow.style.justifyContent = '';
             btnRow.style.flexWrap = 'wrap';
             hudButtons.forEach(function(b) {
                 b.style.padding = '3px 8px'; b.style.fontSize = '11px';
@@ -986,7 +1022,7 @@
         if(finalState){
             finalVal.textContent='🏁 '+ordinal(finalState.place)+' / '+finalState.total+(finalState.crashed?' 💥':'');
             finalVal.style.color=finalState.crashed?'#ff6b5e':colourFor(finalState.place,true);
-            accent.style.background=finalVal.style.color;
+            accent.style.background=(inBanner&&!finalState.crashed&&finalState.place>3)?'#69a832':finalVal.style.color;
             var bits=[];
             if(finalState.crashed && finalState.crashLap) bits.push('crashed lap '+finalState.crashLap);
             if(finalState.totalTime!=null) bits.push(fmtTime(finalState.totalTime));

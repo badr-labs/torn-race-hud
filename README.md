@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.1
+# Torn Race HUD (Lite) v1.8.2
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -28,8 +28,11 @@ and hides the heavy bits.
   over page controls; native Racing Skill stays on the left and
   shows the precise value + today's gain in place (e.g.
   `77.51655` / `+0.00547 today`, restored when you switch to
-  floating or leave the race view). The banner layout is compact
-  — Live/Final side by side, no scrolling, nothing cut off.
+  floating or leave the race view). The banner layout is a
+  narrower, taller card that uses the banner's spare height
+  without filling it — Live/Final side by side, no border or
+  scrollbar, nothing cut off, with a subtle accent rail that
+  turns podium colours / red on a crash.
   Tap **⛶ banner / 🗔 floating** in the panel footer to switch;
   the choice is remembered. Small screens, TornPDA, or no
   reliable banner anchor automatically use the floating panel
@@ -122,6 +125,8 @@ Didn't work? Copy this link:
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.2** — banner mode polish (Ahmed's live screenshot): narrower (300px) and taller card using the banner's wasted vertical space without filling the full height, roomier padding/row spacing/type hierarchy, border and scrollbar artifacts removed, accent rail moved inside as a subtle podium/crash state indicator. Native skill augmentation and floating mode unchanged.
 
 - **1.8.1** — banner mode fit fix (Ahmed's live screenshot): compact layout fits the banner height with no internal scrollbar or cut-off LIVE line (Live/Final side by side, tighter rows, extras in two columns, scale-down only on very short banners); precise racing skill + today's gain now shown in the native Racing Skill element itself, original restored on floating/leave, no duplicate HUD skill line in banner mode. Floating mode unchanged.
 
