@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.1.5
+// @version      2.1.6
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.1.5 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.6 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -1070,16 +1070,22 @@
         }
         // Appear once, directly in banner: require anchor size
         // stable across two ticks (layout settled), no bounce.
-        if (inBanner && bannerAnchor) {
+        if (inBanner && bannerAnchor &&
+            hud.parentNode === bannerAnchor &&
+            bannerAnchor.classList.contains('banner')) {
             var ar = bannerAnchor.getBoundingClientRect();
+            var hr = hud.getBoundingClientRect();
+            var inside = hr.width > 0 &&
+                hr.top >= ar.top - 2 && hr.bottom <= ar.bottom + 2 &&
+                hr.left >= ar.left - 2 && hr.right <= ar.right + 2;
             var key = Math.round(ar.width) + 'x' + Math.round(ar.height);
-            if (key === stableAnchorKey) stableAnchorCount++;
-            else { stableAnchorKey = key; stableAnchorCount = 1; }
+            if (inside && key === stableAnchorKey) stableAnchorCount++;
+            else { stableAnchorKey = key; stableAnchorCount = inside ? 1 : 0; }
             if (stableAnchorCount >= 2) placedOnce = true;
         }
         hud.style.visibility = placedOnce ? 'visible' : 'hidden';
         hud.classList.toggle('torn-race-hud-placed', placedOnce);
-        if (!placedOnce) hud.style.display = 'none';
+        if (!placedOnce) hud.style.display = 'flex'; // invisible via hideStyle, measurable
     }
     // Drag floating panel by LIVE/FINAL header; double-tap resets.
     var dragState = null;
@@ -1202,11 +1208,11 @@
             timeLine.style.display=bits.length?'block':'none';
         } else { finalVal.textContent='—'; finalVal.style.color='#8a8a8e'; accent.style.background='#69a832'; timeLine.style.display='none'; }
         renderWatch();
-        hud.style.display=(placedOnce&&inBanner)?'flex':'none'; renderExtra();
+        hud.style.display='flex'; renderExtra(); // hideStyle gates visibility
     }
     function paint(rankText,total,extra,colour){ // unknown badge
         liveVal.textContent=rankText+' / '+total; liveVal.style.color=colour;
-        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; renderWatch(); hud.style.display=(placedOnce&&inBanner)?'flex':'none';
+        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; renderWatch(); hud.style.display='flex';
     }
 
     function colourFor(rankNum, isFinal) {

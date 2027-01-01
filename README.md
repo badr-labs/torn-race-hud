@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v2.1.5
+# Torn Race HUD (Lite) v2.1.6
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **2.1.6** — placed only when HUD rect fully inside .banner anchor for two ticks.
 
 - **2.1.5** — hard hide stylesheet until placed class; no visible frame before banner placement.
 
