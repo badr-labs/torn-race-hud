@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.9
+# Torn Race HUD (Lite) v1.9.0
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.9.0** — banner card centred with deterministic px top (percent/translate landed low on PDA/narrow), scaled to banner height.
 
 - **1.8.9** — banner anchor is now the DOM-verified `.banner` element itself at every width; fixes spill over icon row and a HierarchyRequestError when the HUD matched its own anchor search.
 

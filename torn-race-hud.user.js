@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.9
+// @version      1.9.0
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.9 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.0 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -928,22 +928,17 @@
             var anchorRect = anchor.getBoundingClientRect();
             var anchorH = anchorRect.height;
             var needH = hud.scrollHeight || (expanded ? 118 : 64);
-            if (smallScreen) {
-                // Anchor is the banner element itself on PDA:
-                // centre in it, scale to its height only.
-                var fitS = Math.min(1,
-                    (anchorH - 8) / Math.max(needH, 1));
-                hud.style.transformOrigin = 'right center';
-                hud.style.transform = 'translateY(-50%)' +
-                    (fitS < 1 ? ' scale(' + fitS.toFixed(3) + ')' : '');
-            } else {
-                var fitScale = Math.min(1,
-                    (anchorH - 8) / Math.max(needH, 1));
-                hud.style.transformOrigin = 'right center';
-                hud.style.transform = 'translateY(-50%)' +
-                    (fitScale < 1 ?
-                        ' scale(' + fitScale.toFixed(3) + ')' : '');
-            }
+            // Deterministic px centring (Ahmed DOM 1 Jan 2027:
+            // banner 320x141, hud 304x129, top:50%+translateY
+            // landed at offset 47 instead of 6 - containing
+            // block % resolution is not the banner here).
+            var fitScale = Math.min(1,
+                (anchorH - 8) / Math.max(needH, 1));
+            hud.style.top = Math.max(4,
+                (anchorH - needH * fitScale) / 2) + 'px';
+            hud.style.transformOrigin = 'right top';
+            hud.style.transform = fitScale < 1 ?
+                'scale(' + fitScale.toFixed(3) + ')' : 'none';
             if (smallScreen) restoreNativeSkill(); else syncNativeSkill();
         } else {
             bannerAnchor = null; inBanner = false;
