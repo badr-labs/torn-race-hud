@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.1
+// @version      1.9.2
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.1 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.2 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -506,7 +506,7 @@
         '    top: calc(96px + env(safe-area-inset-top, 0px)) !important; }',
         '}',
         '@media (max-width: 600px) {',
-        '  #torn-race-final-hud { font-size: 14px !important;',
+        '  #torn-race-final-hud.torn-race-hud-float { font-size: 14px !important;',
         '    top: calc(112px + env(safe-area-inset-top, 0px)) !important;',
         '    padding: 6px 10px !important; max-width: 55vw; }',
         '}'
@@ -934,8 +934,12 @@
             // block % resolution is not the banner here).
             var fitScale = Math.min(1,
                 (anchorH - 8) / Math.max(needH, 1));
-            hud.style.top = Math.max(4,
-                (anchorH - needH * fitScale) / 2) + 'px';
+            // !important belt-and-braces: own <=600px float rule
+            // once pinned banner card at top:112px !important
+            // (DOM: top -100.2px still offsetTop 112).
+            hud.style.setProperty('top', Math.max(4,
+                (anchorH - needH * fitScale) / 2) + 'px', 'important');
+            hud.style.setProperty('position', 'absolute', 'important');
             hud.style.transformOrigin = 'right top';
             hud.style.transform = fitScale < 1 ?
                 'scale(' + fitScale.toFixed(3) + ')' : 'none';
@@ -948,8 +952,9 @@
             var gotOff = hud.getBoundingClientRect().top -
                 anchor.getBoundingClientRect().top;
             if (Math.abs(gotOff - wantOff) > 1)
-                hud.style.top = (parseFloat(hud.style.top) +
-                    (wantOff - gotOff)) + 'px';
+                hud.style.setProperty('top',
+                    (parseFloat(hud.style.top) +
+                    (wantOff - gotOff)) + 'px', 'important');
             if (smallScreen) restoreNativeSkill(); else syncNativeSkill();
         } else {
             bannerAnchor = null; inBanner = false;
