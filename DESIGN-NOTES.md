@@ -1,4 +1,4 @@
-# Race HUD — design notes (v1.9.6, banner mode 1 Jan 2027)
+# Race HUD — design notes (v1.9.7, banner mode 1 Jan 2027)
 
 Repo: https://github.com/badr-labs/torn-race-hud
 Install: https://badr-labs.github.io/torn-race-hud/
@@ -34,6 +34,7 @@ Idea from "Torn: Racing enhancements" by Lugburz (forum t=16154052), later maint
 - v1.9.4 floating white right line = scrollbar (float restore cleared overflow/scrollbar suppression). Float: overflow hidden + scrollbar none.
 - v1.9.5 movable float (Ahmed go): drag topRow pointer capture, clamp viewport, LS tornRaceHud.floatPos, dblclick reset, inline !important left/top/right auto vs float media CSS.
 - v1.9.6 white left line float = accent rail painted finalVal white for >3rd (banner-only green guard). Green both modes.
+- v1.9.7 Ahmed: green line enough. Float border-left neutral, accent inset left6 sole indicator podium/crash/green.
 - v1.7 polish broke live; rolled back to v1.6 code as 1.7.1, then 1.7.2-1.7.6 small fixes only. Don't reintroduce v1.7 changes without diagnosis.
 - Forum post HTML source (not BBCode), centered title/headings, screenshots reply by Ahmed.
 - Market Edge cross-promo quiet only; trials expire quietly, no bump, seem cool not desperate.

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.6
+// @version      1.9.7
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.6 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.7 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -984,7 +984,7 @@
             hud.style.maxWidth = ''; hud.style.maxHeight = '';
             hud.style.minHeight = '';
             hud.style.border = '1px solid #3a3a3a';
-            hud.style.borderLeft = '4px solid #69a832';
+            hud.style.borderLeft = '1px solid #3a3a3a'; // accent rail is sole colour indicator
             hud.style.outline = ''; hud.style.borderRadius = '6px';
             hud.style.boxShadow = '0 3px 10px rgba(0,0,0,0.65)';
             hud.style.justifyContent = 'center';
@@ -1003,7 +1003,7 @@
             liveLabel.style.fontSize = '10px'; finalLabel.style.fontSize = '10px';
             liveVal.style.fontSize = '16px'; finalVal.style.fontSize = '16px';
             gear.style.top = '3px'; gear.style.right = '6px';
-            accent.style.left = '0'; accent.style.width = '3px';
+            accent.style.left = '6px'; accent.style.width = '3px';
             accent.style.top = '10px'; accent.style.bottom = '10px';
             accent.style.opacity = '';
             watchLine.style.marginTop = '3px'; watchLine.style.paddingTop = '4px';
