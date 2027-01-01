@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.4
+// @version      1.9.5
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.4 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.5 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -83,6 +83,7 @@
     var LS_WATCH_ID = 'tornRaceHud.watchId';
     var LS_EXPANDED = 'tornRaceHud.expanded';
     var LS_MODE = 'tornRaceHud.mode'; // 'banner' (default) | 'float'
+    var LS_FLOAT_POS = 'tornRaceHud.floatPos'; // {x,y} px, float only
     var userStats=null, leavePenalty=0, penaltyTimer=null;
     var speedState={lastCompletion:null,lastAt:0,mph:null,completion:null,lap:'',raceKey:''};
 
@@ -880,7 +881,7 @@
             hud.style.background = 'linear-gradient(135deg,' +
                 'rgba(10,20,27,0.90),rgba(18,18,18,0.84))';
             hud.style.justifyContent = 'space-between';
-            topRow.style.flexDirection = 'row';
+            topRow.style.flexDirection = 'row'; topRow.style.cursor = ''; topRow.title = '';
             topRow.style.alignItems = 'baseline'; topRow.style.gap = '12px';
             liveLine.style.gap = '7px'; liveLine.style.flex = '0 0 auto';
             finalLine.style.gap = '7px'; finalLine.style.flex = '1 1 auto';
@@ -1035,8 +1036,64 @@
             modeBtn.style.paddingTop = '2px'; modeBtn.style.fontSize = '10px';
             expandBtn.style.paddingTop = '2px'; expandBtn.style.fontSize = '10px';
             applyExpanded();
+            // Movable floating panel: restore dragged position.
+            topRow.style.cursor = 'move';
+            topRow.title = 'Drag to move floating panel; double-tap to reset';
+            try {
+                var fp = JSON.parse(lsGet(LS_FLOAT_POS) || 'null');
+                if (fp && isFinite(fp.x) && isFinite(fp.y)) {
+                    var hw = hud.offsetWidth || 272;
+                    var fx = Math.max(0, Math.min(fp.x,
+                        window.innerWidth - Math.min(hw, window.innerWidth)));
+                    var fy = Math.max(0, Math.min(fp.y,
+                        window.innerHeight - 40));
+                    hud.style.setProperty('left', fx + 'px', 'important');
+                    hud.style.setProperty('top', fy + 'px', 'important');
+                    hud.style.setProperty('right', 'auto', 'important');
+                } else {
+                    hud.style.removeProperty('left');
+                }
+            } catch (e) { hud.style.removeProperty('left'); }
         }
     }
+    // Drag floating panel by LIVE/FINAL header; double-tap resets.
+    var dragState = null;
+    topRow.addEventListener('pointerdown', function(e) {
+        if (inBanner || hudMode !== 'float') return;
+        e.stopPropagation(); clearTimeout(pressTimer);
+        var r = hud.getBoundingClientRect();
+        dragState = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+        try { topRow.setPointerCapture(e.pointerId); } catch (err) {}
+        e.preventDefault();
+    });
+    topRow.addEventListener('pointermove', function(e) {
+        if (!dragState) return;
+        var x = Math.max(0, Math.min(e.clientX - dragState.dx,
+            window.innerWidth - 60));
+        var y = Math.max(0, Math.min(e.clientY - dragState.dy,
+            window.innerHeight - 40));
+        hud.style.setProperty('left', x + 'px', 'important');
+        hud.style.setProperty('top', y + 'px', 'important');
+        hud.style.setProperty('right', 'auto', 'important');
+    });
+    ['pointerup','pointercancel'].forEach(function(ev) {
+        topRow.addEventListener(ev, function() {
+            if (!dragState) return;
+            dragState = null;
+            var r = hud.getBoundingClientRect();
+            lsSet(LS_FLOAT_POS, JSON.stringify(
+                { x: Math.round(r.left), y: Math.round(r.top) }));
+        });
+    });
+    topRow.addEventListener('dblclick', function(e) {
+        if (inBanner || hudMode !== 'float') return;
+        e.stopPropagation();
+        try { localStorage.removeItem(LS_FLOAT_POS); } catch (err) {}
+        hud.style.removeProperty('left');
+        hud.style.removeProperty('top');
+        hud.style.removeProperty('right');
+        applyPlacement();
+    });
     modeBtn.addEventListener('click', function(e) {
         e.stopPropagation();
         hudMode = hudMode === 'banner' ? 'float' : 'banner';
