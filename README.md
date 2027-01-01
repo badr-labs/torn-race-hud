@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.2
+# Torn Race HUD (Lite) v1.8.3
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -65,7 +65,7 @@ and hides the heavy bits.
 - **Persistent extras panel (expanded by default)** — the panel
   stays open instead of hiding behind a dropdown; collapse it
   with ▴ less if you prefer, and that choice is remembered in
-  `localStorage` across reloads and races. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance), completion %, lap; racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown showing when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
+  `localStorage` across reloads and races. Lightweight, no-API extras from page data/DOM only: current speed (mph, from completion delta × race distance) and lap (completion % tracked internally for speed, not displayed); racing skill with today's gain (daily baseline in `localStorage`); leave-penalty countdown showing when you may join an official race again; **🔗 Link** copies the race log link, **⬇ CSV** downloads results (copies to clipboard in TornPDA), **▶ Playback** opens the race log/playback page. Feature ideas credited to Lugburz, Reshula & LtCabel (see props); clean independent implementation, no API key, no external requests.
 - **Mobile-safe** — small badge, safe-area aware, works in TornPDA.
 
 ## Trust / privacy
@@ -91,14 +91,12 @@ and hides the heavy bits.
 3. Open the Raceway — the badge appears during a race.
 
 ### TornPDA
-**One tap:** [tap here to install in TornPDA](tornpda://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js),
-then set **Injection time = Start**.
-
-Didn't work? Copy this link:
+Install it as a **remote** script so TornPDA can check for updates.
+Copy this full link (it must start with `https://`):
 `https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js`
 
 1. TornPDA → Settings → Advanced Browser Settings → Manage Scripts.
-2. Tap **+** → **Configure**.
+2. Tap **+** → **Configure** (Remote load/update).
 3. Paste the link into **Remote URL** → **Fetch** → **Load**.
    **Set Injection time = Start** — on End, Torn's race-data
    response can fire before the script loads, leaving only live
@@ -106,12 +104,16 @@ Didn't work? Copy this link:
 4. Open the Raceway in TornPDA — badge appears top-right.
    If your name isn't auto-detected, tap the badge and type it once.
 
-> **Updating:** v1.2.2 adds `@updateURL` / `@downloadURL`, but
-> TornPDA won't auto-update a copy installed before those existed.
-> Manually update/reinstall **once** from
-> https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
-> (keep Injection time = Start); after that, PDA's update check
-> can pick up new versions automatically.
+> **Updating / stuck on an old version:** the script carries
+> `@updateURL` / `@downloadURL` (since v1.2.2), but TornPDA can
+> only update a copy that was installed from a Remote URL. A copy
+> pasted in by hand, or installed through a `tornpda://` link,
+> may have no usable update URL saved and will sit on its old
+> version forever. Fix it once: delete the old Race HUD entry in
+> Manage Scripts, then re-add it with the full `https://` Remote
+> URL above (**Fetch → Load**, Injection time = Start). After
+> that, use TornPDA's update check / update banner when a new
+> version appears (PDA does not always auto-update on its own).
 
 ## Notes / caveats
 
@@ -125,6 +127,8 @@ Didn't work? Copy this link:
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.3** — extras show laps only (race completion % removed from display; still tracked internally for the speed calculation); race time + best lap line centred in banner and floating modes. TornPDA install/update instructions rewritten: install from the full `https://` Remote URL so PDA can check for updates; copies pasted by hand or via `tornpda://` links can get stuck on an old version and need one delete + re-add via Remote URL.
 
 - **1.8.2** — banner mode polish (Ahmed's live screenshot): narrower (300px) and taller card using the banner's wasted vertical space without filling the full height, roomier padding/row spacing/type hierarchy, border and scrollbar artifacts removed, accent rail moved inside as a subtle podium/crash state indicator. Native skill augmentation and floating mode unchanged.
 

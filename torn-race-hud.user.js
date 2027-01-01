@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.2
+// @version      1.8.3
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.1 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.3 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -54,7 +54,9 @@
  *   expanded by default and stays how you left it.
  *
  * TornPDA: no @require, no GM_* APIs, manual <style> injection,
- * localStorage, polling. IMPORTANT: set Injection time = Start
+ * localStorage, polling. Install/update via the full https
+ * Remote URL (see README/install page), not a pasted copy, or
+ * PDA has nothing to check for updates. IMPORTANT: set Injection time = Start
  * in TornPDA, otherwise the race-data response may fire before
  * this script loads and only live place can be shown. Hooks are
  * installed immediately at document-start; UI waits for <body>.
@@ -557,7 +559,7 @@
     var accent=document.createElement('div');
     accent.style.cssText='position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#69a832;';
     var timeLine=document.createElement('div');
-    timeLine.style.cssText='display:none;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9a9aa0;text-align:right;letter-spacing:.02em;';
+    timeLine.style.cssText='display:none;margin-top:5px;padding-top:5px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;color:#9a9aa0;text-align:center;letter-spacing:.02em;';
     var watchLine=document.createElement('div');
     watchLine.style.cssText='display:none;justify-content:space-between;align-items:baseline;gap:12px;margin-top:3px;padding-top:4px;border-top:1px dashed rgba(255,255,255,.10);font-size:12px;';
     var watchLabel=document.createElement('span');
@@ -692,9 +694,13 @@
     function renderExtra(){
         if(!expanded) return;
         var rows=[];
-        if(speedState.completion!=null)
-            rows.push('🏎 '+(speedState.mph!=null?speedState.mph.toFixed(1)+' mph · ':'')+
-                      speedState.completion.toFixed(1)+'%'+(speedState.lap?' · lap '+speedState.lap:''));
+        // Display laps only (Ahmed, 1 Jan 2027): completion % is
+        // still tracked internally because speed is derived from
+        // its delta, it just is not shown any more.
+        if(speedState.lap||speedState.mph!=null)
+            rows.push('🏎 '+(speedState.mph!=null?speedState.mph.toFixed(1)+' mph':'')+
+                      (speedState.mph!=null&&speedState.lap?' · ':'')+
+                      (speedState.lap?'lap '+speedState.lap:''));
         if(userStats&&userStats.skill&&!(inBanner&&nativeSkillEl)){
             // Banner mode normally shows precise skill + gain in the
             // native Racing Skill element; only fall back to a HUD
@@ -849,6 +855,7 @@
             timeLine.style.marginTop = '1px'; timeLine.style.paddingTop = '1px';
             timeLine.style.borderTop = 'none'; timeLine.style.fontSize = '11px';
             timeLine.style.lineHeight = '1.3';
+            timeLine.style.textAlign = 'center';
             extraBox.style.minWidth = '0'; extraBox.style.marginTop = '3px';
             extraBox.style.paddingTop = '3px'; extraBox.style.fontSize = '10.5px';
             extraBox.style.lineHeight = '1.35';
@@ -923,6 +930,7 @@
             timeLine.style.marginTop = '5px'; timeLine.style.paddingTop = '5px';
             timeLine.style.borderTop = '1px solid rgba(255,255,255,.08)';
             timeLine.style.fontSize = '11px'; timeLine.style.lineHeight = '';
+            timeLine.style.textAlign = 'center';
             extraBox.style.minWidth = '170px'; extraBox.style.marginTop = '6px';
             extraBox.style.paddingTop = '6px'; extraBox.style.fontSize = '11px';
             extraBox.style.lineHeight = '1.55';

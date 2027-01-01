@@ -7,7 +7,7 @@
 <ul>
 <li>Hides the track canvas and animations, so the page itself stops stuttering.</li>
 <li>On desktop the HUD is planted inside the Raceway banner (right side, native Racing Skill stays left and shows the precise value + today's gain in place) with your live place, and your final place and total time once the race result is locked. The banner card is narrower and taller, with no border or scrollbar. Tap the banner/floating toggle in the panel footer to switch back to a floating panel; small screens and TornPDA use the floating panel automatically.</li>
-<li>Best lap, crash lap, speed, and the leave-penalty countdown.</li>
+<li>Best lap, crash lap, speed, lap, and the leave-penalty countdown. Race time + best lap are centred under your places.</li>
 <li>Race log link, playback, CSV export, and a picker to watch another racer.</li>
 </ul>
 <p style="text-align: center;"><span style="font-size: 18px;"><strong>How it gets the numbers</strong></span></p>
@@ -15,7 +15,13 @@
 <p class="note">Worth being plain about: once a race starts the result is already fixed, and those numbers are in the page you are looking at. The HUD reads them and shows your place. You still have to wait for the race to finish, and you cannot leave or change cars, so it does not change anything you can act on.</p>
 <p style="text-align: center;"><span style="font-size: 18px;"><strong>Install</strong></span></p>
 <p><strong>Desktop:</strong> Tampermonkey/Violentmonkey, then <a href="https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js">install the userscript</a> (or the big button above).</p>
-<p><strong>TornPDA:</strong> tap <a href="tornpda://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js">this one-tap install link</a>, then set <strong>Injection time = Start</strong>. If that does not open TornPDA: copy the userscript link above, then in TornPDA go to Settings -&gt; Advanced Browser Settings -&gt; Manage Scripts -&gt; + -&gt; Configure, paste it into <strong>Remote URL</strong>, tap Fetch, then Load, and set <strong>Injection time = Start</strong>.</p>
+<p><strong>TornPDA:</strong> install it as a remote script so TornPDA can check for updates. Copy this full link (must start with https://): <code>https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js</code></p>
+<ol>
+<li>TornPDA -&gt; Settings -&gt; Advanced Browser Settings -&gt; Manage Scripts.</li>
+<li>Tap + -&gt; Configure (Remote load/update).</li>
+<li>Paste the link into <strong>Remote URL</strong>, tap <strong>Fetch</strong>, then <strong>Load</strong>, and set <strong>Injection time = Start</strong>.</li>
+</ol>
+<p class="note"><strong>Stuck on an old version in TornPDA?</strong> A copy pasted in by hand, or installed through a tornpda:// link, may have no usable update URL saved, so PDA never sees new versions. Fix it once: delete the old Race HUD entry in Manage Scripts, then re-add it with the full https:// Remote URL above (Fetch -&gt; Load, Injection time = Start). After that, use TornPDA's update check / update banner when a new version appears.</p>
 <p>If your name isn't auto-detected, tap the badge and type it once.</p>
 <p style="text-align: center;"><strong><span style="font-size: 18px;">Credit</span></strong></p>
 <p>The idea of showing race results on the racing page comes from <a href="https://www.torn.com/forums.php?p=threads&amp;f=67&amp;t=16154052&amp;b=0&amp;a=0">"Torn: Racing enhancements" by Lugburz</a>, later maintained by LtCabel, with Reshula's help on PDA compatibility (<a href="https://github.com/LtCabel/torn-userscripts">their repo is here</a>). Huge thanks to them ❤️. This HUD is not a replacement: it is a separate, much smaller display with a different job (a lighter page and your place planted in the Raceway banner, or floating in one corner if you prefer), and no code was copied from theirs. If you want the full racing enhancements, use theirs. MIT licensed.</p>
