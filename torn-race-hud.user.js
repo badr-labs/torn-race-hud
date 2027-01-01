@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.6
+// @version      1.8.7
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.6 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.7 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -887,12 +887,33 @@
             // Measure after banner styles are applied. Scale down
             // only if a short banner cannot hold the layout, so
             // nothing is cut off and no scrollbar ever appears.
-            var anchorH = anchor.getBoundingClientRect().height;
+            var anchorRect = anchor.getBoundingClientRect();
+            var anchorH = anchorRect.height;
             var needH = hud.scrollHeight || (expanded ? 118 : 64);
-            var fitScale = Math.min(1, (anchorH - 8) / Math.max(needH, 1));
-            hud.style.transformOrigin = 'right center';
-            hud.style.transform = 'translateY(-50%)' +
-                (fitScale < 1 ? ' scale(' + fitScale.toFixed(3) + ')' : '');
+            if (smallScreen) {
+                // PDA anchor wraps skill bar + banner + icon row:
+                // sit right under the skill bar, scale to banner
+                // height only, never spill over the icons below.
+                var skillEl = document.querySelector(
+                    '#racingMainContainer div.skill');
+                var topOff = 40;
+                if (skillEl) topOff = Math.max(0,
+                    skillEl.getBoundingClientRect().bottom -
+                    anchorRect.top) + 4;
+                hud.style.top = topOff + 'px';
+                var availH = Math.max(70, anchorH - topOff - 54);
+                var fitS = Math.min(1, availH / Math.max(needH, 1));
+                hud.style.transformOrigin = 'right top';
+                hud.style.transform = fitS < 1 ?
+                    'scale(' + fitS.toFixed(3) + ')' : 'none';
+            } else {
+                var fitScale = Math.min(1,
+                    (anchorH - 8) / Math.max(needH, 1));
+                hud.style.transformOrigin = 'right center';
+                hud.style.transform = 'translateY(-50%)' +
+                    (fitScale < 1 ?
+                        ' scale(' + fitScale.toFixed(3) + ')' : '');
+            }
             if (smallScreen) restoreNativeSkill(); else syncNativeSkill();
         } else {
             bannerAnchor = null; inBanner = false;
