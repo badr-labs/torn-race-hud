@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.7
+// @version      1.9.8
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.7 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.8 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -858,7 +858,8 @@
             hud.className = 'torn-race-hud-banner';
             inBanner = true;
             hud.style.position = 'absolute';
-            hud.style.top = '50%'; hud.style.right = smallScreen ? '8px' : '10px';
+            hud.style.setProperty('right', smallScreen ? '8px' : '10px', 'important');
+            hud.style.setProperty('left', 'auto', 'important');
             // A little narrower and taller than v1.8.1: use the
             // banner's wasted vertical space without filling it.
             hud.style.boxSizing = 'border-box';
@@ -1228,15 +1229,13 @@
     function tick() {
         var board = document.getElementById('leaderBoard');
         if (!isActiveRaceView(board)) {
-            // Stats/log/other tabs, or no leaderboard: restore the
-            // page exactly as Torn made it. Locked/computed final
-            // is kept in memory, so returning to the race view
-            // re-shows it without needing a refresh.
+            // Stats/log/other racing tabs: lite hiding OFF so
+            // track images/statistics render exactly as Torn
+            // made them, but HUD stays live in the banner (or
+            // floating) showing last race + skill gain (Ahmed).
             setLiteActive(false);
-            inBanner = false; restoreNativeSkill();
-            hud.style.display = 'none';
-            if (document.body && hud.parentNode !== document.body)
-                document.body.appendChild(hud);
+            applyPlacement();
+            renderHud();
             return;
         }
         setLiteActive(true);

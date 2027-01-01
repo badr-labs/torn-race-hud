@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.9.7
+# Torn Race HUD (Lite) v1.9.8
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.9.8** — floating-to-banner toggle fixed (dragged position no longer leaks into banner); HUD stays live on all racing pages, lite hiding only in live race view so statistics track images are untouched.
 
 - **1.9.7** — single accent rail is the colour indicator in both modes: green normally, gold/silver/bronze podium, red crash. No double border.
 
