@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.9.5
+# Torn Race HUD (Lite) v1.9.6
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.9.6** — accent rail stays green for non-podium finals in floating mode too (white line gone).
 
 - **1.9.5** — floating panel is movable: drag by LIVE/FINAL header, position remembered, double-tap header resets. Banner mode unaffected.
 

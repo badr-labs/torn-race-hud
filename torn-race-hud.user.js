@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.5
+// @version      1.9.6
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.5 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.6 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -1168,7 +1168,7 @@
         if(finalState){
             finalVal.textContent='🏁 '+ordinal(finalState.place)+' / '+finalState.total+(finalState.crashed?' 💥':'');
             finalVal.style.color=finalState.crashed?'#ff6b5e':colourFor(finalState.place,true);
-            accent.style.background=(inBanner&&!finalState.crashed&&finalState.place>3)?'#69a832':finalVal.style.color;
+            accent.style.background=(!finalState.crashed&&finalState.place>3)?'#69a832':finalVal.style.color; // never white rail
             var bits=[];
             if(finalState.crashed && finalState.crashLap) bits.push('crashed lap '+finalState.crashLap);
             if(finalState.totalTime!=null) bits.push(fmtTime(finalState.totalTime));
