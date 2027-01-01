@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v2.1.6
+# Torn Race HUD (Lite) v2.1.7
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **2.1.7** — gear icon removed (name auto-grabbed, long-press panel still sets it); LIVE/FINAL values fixed-width so position never shifts size.
 
 - **2.1.6** — placed only when HUD rect fully inside .banner anchor for two ticks.
 
