@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.1.1
+// @version      2.1.2
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.1.1 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.2 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -545,9 +545,9 @@
     liveLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:16px;';
     finalLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:16px;';
     var liveLabel=document.createElement('span'); liveLabel.textContent='LIVE'; liveLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
-    var liveVal=document.createElement('span'); liveVal.style.cssText='font-size:16px;font-weight:700;';
+    var liveVal=document.createElement('span'); liveVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;';
     var finalLabel=document.createElement('span'); finalLabel.textContent='FINAL'; finalLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
-    var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;';
+    var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;text-align:right;';
     var gear=document.createElement('span'); gear.textContent='⚙'; gear.title='Set/change racer name';
     gear.style.cssText='position:absolute;top:3px;right:6px;font-size:10px;color:#6e6e73;cursor:pointer;padding:2px;opacity:.7;';
     hud.style.position='fixed'; hud.style.paddingLeft='16px'; hud.style.paddingRight='18px';
@@ -572,7 +572,8 @@
 
     /* Extras footer — persistent: expanded by default, remembered */
     var inBanner=false;
-    var lastFitScale = 1; // hysteresis vs PDA shrink pulse
+    var lastFitScale = 1;
+    var placedOnce = false; // hidden until first banner placement // hysteresis vs PDA shrink pulse
     var hudButtons=[];
     var extraBox=document.createElement('div');
     extraBox.style.cssText='display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:400;color:#c9c9ce;line-height:1.55;min-width:170px;';
@@ -1063,6 +1064,7 @@
                 }
             } catch (e) { hud.style.removeProperty('left'); }
         }
+        placedOnce = true;
     }
     // Drag floating panel by LIVE/FINAL header; double-tap resets.
     var dragState = null;
@@ -1185,7 +1187,7 @@
             timeLine.style.display=bits.length?'block':'none';
         } else { finalVal.textContent='—'; finalVal.style.color='#8a8a8e'; accent.style.background='#69a832'; timeLine.style.display='none'; }
         renderWatch();
-        hud.style.display='flex'; renderExtra();
+        hud.style.display=placedOnce?'flex':'none'; renderExtra();
     }
     function paint(rankText,total,extra,colour){ // unknown badge
         liveVal.textContent=rankText+' / '+total; liveVal.style.color=colour;
