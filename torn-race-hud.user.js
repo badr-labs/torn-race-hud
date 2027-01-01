@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.0.0
+// @version      2.1.0
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.0.0 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.0 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -689,7 +689,7 @@
     footerRow.style.cssText='display:flex;justify-content:space-between;align-items:center;';
     var modeBtn=document.createElement('div');
     modeBtn.style.cssText='font-size:10px;color:#8a8a8e;text-align:left;cursor:pointer;padding-top:2px;letter-spacing:.06em;';
-    modeBtn.title='Switch between banner and floating panel';
+    modeBtn.title=''; modeBtn.style.display='none'; // banner only
     footerRow.appendChild(modeBtn); footerRow.appendChild(expandBtn);
     hud.appendChild(footerRow);
     function signed(n,dec){ return (n>0?'+':'')+n.toFixed(dec); }
@@ -735,7 +735,7 @@
      * TornPDA plant too (Ahmed, 1 Jan 2027): card spans most of
      * the banner width and keeps its own skill line, since the
      * native skill badge sits behind it. Choice remembered. */
-    var hudMode = lsGet(LS_MODE) === 'float' ? 'float' : 'banner';
+    var hudMode = 'banner'; // floating removed (Ahmed): banner only
     var bannerAnchor = null;
     function findBannerAnchor() {
         // DOM-verified (Ahmed, 1 Jan 2027): banner is

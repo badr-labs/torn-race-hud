@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v2.0.0
+# Torn Race HUD (Lite) v2.1.0
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **2.1.0** — floating mode removed; banner only, cleaner footer. Internal fallback remains only if no banner anchor exists.
 
 - **2.0.0** — banner mode stable everywhere; PDA dancing fixed (no transition feeding the self-correct loop, wider scale hysteresis).
 
