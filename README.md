@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.7.6
+# Torn Race HUD (Lite) v1.8.0
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -9,7 +9,8 @@ Free userscript by **Bad-R [2733604]**. MIT licensed.
 > compatibility — [their repo is here](https://github.com/LtCabel/torn-userscripts).
 > Huge thanks to them. This HUD is not a replacement: it is a
 > separate, much smaller display with a different job (a lighter
-> page and your place in one corner), and no code was copied
+> page and your place planted in the Raceway banner, or in one
+> corner if you prefer it floating), and no code was copied
 > from theirs. If you want the full racing enhancements, use
 > theirs. MIT licensed.
 
@@ -22,7 +23,14 @@ and hides the heavy bits.
 - **Lite mode** — hides the track canvas, leaderboard car images, and
   animations/transitions. Active only on the live race view
   (leaderboard on screen); stats/log/other racing tabs are untouched.
-- **Live place** — badge top-right, e.g. `3rd / 28`.
+- **Banner mode (desktop default)** — the HUD is planted inside
+  the Torn City Raceway banner, right side, so nothing floats
+  over page controls; native Racing Skill stays on the left.
+  Tap **⛶ banner / 🗔 floating** in the panel footer to switch;
+  the choice is remembered. Small screens, TornPDA, or no
+  reliable banner anchor automatically use the floating panel
+  below the news ticker.
+- **Live place** — e.g. `3rd / 28`.
 - **🏁 Predicted final, standalone** — race outcomes are
   predetermined once a race starts. No second script needed: this
   script listens to the racing page's own data responses
@@ -62,7 +70,7 @@ and hides the heavy bits.
   viewing and changes how it looks. No clicking, joining, leaving,
   or any automation.
 - Only storage: racer name/ID, watched racer, panel
-  expanded/collapsed choice + skill daily baseline in
+  expanded/collapsed + banner/floating choice + skill daily baseline in
   `localStorage` (`tornRaceHud.*`) on your device.
 - Single file, no `@require`, no GM-only APIs — read the code before
   installing, it's short.
@@ -110,6 +118,8 @@ Didn't work? Copy this link:
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.0** — banner mode: HUD planted inside the Raceway banner on desktop (anchor found from the native Racing Skill element), remembered ⛶/🗔 toggle, floating fallback on small screens/TornPDA/no anchor. No feature changes.
 
 - **1.7.6** — panel dropped below the news ticker (76px desktop, 96px ≤900px, 112px ≤600px) so it no longer covers top controls on smaller screens.
 

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.7.6
+// @version      1.8.0
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.7.5 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.0 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -45,7 +45,7 @@
  *   and changes how it is displayed. No clicking, joining, leaving,
  *   or any other automation.
  * - Your detected username, watched racer and panel expanded/collapsed
- *   choice are cached only in localStorage on your own device
+ *   choice and banner/floating mode are cached only in localStorage on your own device
  *   (keys: tornRaceHud.*). Tap the small ⚙ (or long-press HUD)
  *   to set or change your name manually. Tapping the panel does nothing.
  * - Watch another racer: search/select them in the extras panel;
@@ -80,6 +80,7 @@
     var LS_WATCH = 'tornRaceHud.watchName';
     var LS_WATCH_ID = 'tornRaceHud.watchId';
     var LS_EXPANDED = 'tornRaceHud.expanded';
+    var LS_MODE = 'tornRaceHud.mode'; // 'banner' (default) | 'float'
     var userStats=null, leavePenalty=0, penaltyTimer=null;
     var speedState={lastCompletion:null,lastAt:0,mph:null,completion:null,lap:'',raceKey:''};
 
@@ -491,12 +492,12 @@
         CONFIG.liteMode ?
             '#leaderBoard *, .drivers-list *, .track-info-wrap * {' +
             '  transition: none !important; animation: none !important; }' : '',
-        '#torn-race-final-hud {',
+        '#torn-race-final-hud.torn-race-hud-float {',
         '  top: calc(76px + env(safe-area-inset-top, 0px)) !important;',
         '  right: calc(10px + env(safe-area-inset-right, 0px)) !important;',
         '}',
         '@media (max-width: 900px) {',
-        '  #torn-race-final-hud {',
+        '  #torn-race-final-hud.torn-race-hud-float {',
         '    top: calc(96px + env(safe-area-inset-top, 0px)) !important; }',
         '}',
         '@media (max-width: 600px) {',
@@ -670,7 +671,14 @@
         lsSet(LS_EXPANDED,expanded?'1':'0');
         applyExpanded(); renderExtra();});
     expandBtn.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
-    hud.appendChild(extraBox); hud.appendChild(expandBtn);
+    hud.appendChild(extraBox);
+    var footerRow=document.createElement('div');
+    footerRow.style.cssText='display:flex;justify-content:space-between;align-items:center;';
+    var modeBtn=document.createElement('div');
+    modeBtn.style.cssText='font-size:10px;color:#8a8a8e;text-align:left;cursor:pointer;padding-top:2px;letter-spacing:.06em;';
+    modeBtn.title='Switch between banner and floating panel';
+    footerRow.appendChild(modeBtn); footerRow.appendChild(expandBtn);
+    hud.appendChild(footerRow);
     function signed(n,dec){ return (n>0?'+':'')+n.toFixed(dec); }
     function renderExtra(){
         if(!expanded) return;
@@ -692,6 +700,80 @@
         else document.addEventListener('DOMContentLoaded', mountHud, { once: true });
     }
     mountHud();
+
+    /* Banner mode: plant the HUD inside the Raceway banner
+     * (#racingMainContainer, native Racing Skill on the left) so
+     * nothing floats over page controls. Anchor heuristic: climb
+     * from the native div.skill to the smallest wide, banner-height
+     * ancestor. Any doubt -> floating fallback (also on small
+     * screens / TornPDA). Choice remembered in localStorage. */
+    var hudMode = lsGet(LS_MODE) === 'float' ? 'float' : 'banner';
+    var bannerAnchor = null;
+    function findBannerAnchor() {
+        var skill = document.querySelector('#racingMainContainer div.skill');
+        if (!skill) return null;
+        var el = skill.parentNode, best = null;
+        while (el && el !== document.body && el !== document.documentElement) {
+            var r = el.getBoundingClientRect ? el.getBoundingClientRect() : null;
+            if (r && r.width >= 620 && r.height >= 90 && r.height <= 300) {
+                best = el; break; // smallest banner-sized ancestor
+            }
+            if (el.id === 'racingMainContainer') break;
+            el = el.parentNode;
+        }
+        if (!best || !isVisibleEl(best)) return null;
+        var br = best.getBoundingClientRect();
+        if (br.width < 620 || br.height < 90) return null;
+        return best;
+    }
+    function applyPlacement() {
+        modeBtn.textContent = hudMode === 'banner' ? '⛶ banner' : '🗔 floating';
+        var anchor = (hudMode === 'banner' && window.innerWidth >= 900)
+            ? findBannerAnchor() : null;
+        if (anchor) {
+            bannerAnchor = anchor;
+            if (window.getComputedStyle &&
+                    getComputedStyle(anchor).position === 'static')
+                anchor.style.position = 'relative';
+            if (hud.parentNode !== anchor) anchor.appendChild(hud);
+            hud.className = 'torn-race-hud-banner';
+            hud.style.position = 'absolute';
+            hud.style.top = '50%'; hud.style.right = '10px';
+            hud.style.transform = 'translateY(-50%)';
+            hud.style.width = '320px'; hud.style.maxWidth = '48%';
+            hud.style.padding = '6px 14px 6px 16px'; hud.style.fontSize = '14px';
+            liveVal.style.fontSize = '15px'; finalVal.style.fontSize = '15px';
+            extraBox.style.minWidth = '0'; extraBox.style.marginTop = '4px';
+            extraBox.style.paddingTop = '4px';
+            hud.style.maxHeight = 'calc(100% - 12px)';
+            hud.style.overflowY = 'auto'; hud.style.zIndex = '5';
+            hud.style.background = 'rgba(18,18,18,0.86)';
+        } else {
+            bannerAnchor = null;
+            if (document.body && hud.parentNode !== document.body)
+                document.body.appendChild(hud);
+            hud.className = 'torn-race-hud-float';
+            hud.style.position = 'fixed';
+            hud.style.top = '76px'; hud.style.right = '10px';
+            hud.style.transform = ''; hud.style.width = '';
+            hud.style.maxWidth = ''; hud.style.maxHeight = '';
+            hud.style.overflowY = ''; hud.style.zIndex = '999999';
+            hud.style.background = '#1f1f1f';
+            hud.style.padding = '8px 18px 8px 16px'; hud.style.fontSize = '16px';
+            liveVal.style.fontSize = '16px'; finalVal.style.fontSize = '16px';
+            extraBox.style.minWidth = '170px'; extraBox.style.marginTop = '6px';
+            extraBox.style.paddingTop = '6px';
+        }
+    }
+    modeBtn.addEventListener('click', function(e) {
+        e.stopPropagation();
+        hudMode = hudMode === 'banner' ? 'float' : 'banner';
+        lsSet(LS_MODE, hudMode);
+        applyPlacement(); renderHud();
+    });
+    modeBtn.addEventListener('pointerdown', function(e) {
+        e.stopPropagation(); clearTimeout(pressTimer);
+    });
 
     function openNamePrompt() {
         var entered = window.prompt(
@@ -823,9 +905,12 @@
             // re-shows it without needing a refresh.
             setLiteActive(false);
             hud.style.display = 'none';
+            if (document.body && hud.parentNode !== document.body)
+                document.body.appendChild(hud);
             return;
         }
         setLiteActive(true);
+        applyPlacement();
 
         var rows = board.querySelectorAll('li[id^="lbr-"]');
         // Keep only direct leaderboard rows if nested matches appear
