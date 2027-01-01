@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.1.8
+// @version      2.1.9
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.1.8 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.9 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -177,6 +177,7 @@
         return {
             raceId: data.raceID != null ? String(data.raceID) : '',
             status: data.timeData.status,
+            timeEnded: Number(data.timeData.timeEnded) || 0,
             playerName: (data.user && data.user.playername) || '',
             total: ordered.length,
             results: ordered
@@ -225,6 +226,8 @@
     var computedFinal = null;   // {raceId, place, total, crashed, name}
     var computedKey = '';
     var lastComputed = null;    // full results, for name-change re-pick
+    var raceEndAt = 0;          // epoch seconds, from timeData.timeEnded
+    var raceEndRaceId = '';
 
 
     function updateUserStats(data){
@@ -257,6 +260,10 @@
 
     function handleRaceData(data) {
         updateUserStats(data);
+        if (data && data.timeData && Number(data.timeData.timeEnded) > 0) {
+            raceEndAt = Number(data.timeData.timeEnded);
+            raceEndRaceId = data.raceID != null ? String(data.raceID) : '';
+        }
         var computed = computeResults(data);
         if (!computed) return;
         lastComputed = computed;
@@ -542,7 +549,7 @@
         'cursor:pointer', 'user-select:none', '-webkit-user-select:none',
         '-webkit-tap-highlight-color:transparent', 'touch-action:manipulation'
     ].join(';');
-    hud.title = 'Live and final place. Tap ⚙ to set/change racer name.';
+    hud.title = 'Live and final place.';
     hud.style.flexDirection='column'; hud.style.alignItems='stretch'; hud.style.cursor='default'; hud.style.gap='2px';
     var liveLine=document.createElement('div'), finalLine=document.createElement('div');
     liveLine.style.cssText='display:flex;justify-content:space-between;align-items:baseline;gap:6px;';
@@ -551,7 +558,7 @@
     var liveVal=document.createElement('span'); liveVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;display:inline-block;min-width:8ch;text-align:right;';
     var finalLabel=document.createElement('span'); finalLabel.textContent='FINAL'; finalLabel.style.cssText='font-size:10px;letter-spacing:.14em;color:#8a8a8e;font-weight:600;';
     var finalVal=document.createElement('span'); finalVal.style.cssText='font-size:16px;font-weight:700;white-space:nowrap;display:inline-block;min-width:8ch;text-align:right;';
-    var gear=document.createElement('span'); gear.textContent='⚙'; gear.title='Set/change racer name';
+    var gear=document.createElement('span'); gear.textContent='⚙'; gear.title='';
     gear.style.cssText='display:none;position:absolute;top:3px;right:6px;font-size:10px;color:#6e6e73;cursor:pointer;padding:2px;opacity:.7;';
     hud.style.position='fixed'; hud.style.paddingLeft='16px'; hud.style.paddingRight='18px';
     liveLine.appendChild(liveLabel); liveLine.appendChild(liveVal);
@@ -1172,8 +1179,13 @@
 
     var liveState=null, finalState=null;
     function fmtTime(sec){ if(sec==null||!isFinite(sec)) return '';
-        var m=Math.floor(sec/60), r=sec-m*60;
+        var h=Math.floor(sec/3600), m=Math.floor((sec-h*3600)/60),
+            r=sec-h*3600-m*60;
+        if(h) return h+':'+(m<10?'0':'')+m+':'+(r<10?'0':'')+r.toFixed(3);
         return (m?m+':':'')+(m&&r<10?'0':'')+r.toFixed(3); }
+    function fmtClock(sec){ sec=Math.max(0,Math.ceil(sec));
+        var h=Math.floor(sec/3600), m=Math.floor((sec-h*3600)/60), r=sec-h*3600-m*60;
+        return h+':'+(m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
     function renderWatch(){
         if(!watchName){ watchLine.style.display='none'; return; }
         var fin=lastComputed?pickResult(lastComputed.results,watchName):null;
@@ -1204,6 +1216,9 @@
             if(finalState.crashed && finalState.crashLap) bits.push('crashed lap '+finalState.crashLap);
             if(finalState.totalTime!=null) bits.push(fmtTime(finalState.totalTime));
             if(finalState.bestLap!=null) bits.push('best '+fmtTime(finalState.bestLap));
+            var raceLeft = raceEndAt - Date.now()/1000;
+            if(raceEndAt && raceLeft > 0)
+                bits.push('⏱ '+fmtClock(raceLeft)+' left');
             timeLine.textContent=bits.join('  ·  ');
             timeLine.style.display=bits.length?'block':'none';
         } else { finalVal.textContent='—'; finalVal.style.color='#8a8a8e'; accent.style.background='#69a832'; timeLine.style.display='none'; }
@@ -1296,6 +1311,10 @@
             if (computedFinal && computedFinal.raceId !== raceKey) {
                 computedFinal = null;
                 computedKey = '';
+            }
+            if (raceEndRaceId && raceEndRaceId !== raceKey) {
+                raceEndAt = 0;
+                raceEndRaceId = '';
             }
         }
         if (raceKey) currentRaceKey = raceKey;
