@@ -1,4 +1,4 @@
-# Race HUD — design notes (v1.8.7, banner mode 1 Jan 2027)
+# Race HUD — design notes (v1.8.8, banner mode 1 Jan 2027)
 
 Repo: https://github.com/badr-labs/torn-race-hud
 Install: https://badr-labs.github.io/torn-race-hud/
@@ -25,6 +25,7 @@ Idea from "Torn: Racing enhancements" by Lugburz (forum t=16154052), later maint
 - v1.8.5: 260px cropped lap (buttons squeezed extras column, ellipsis). 272px, grid auto/1fr so lap line keeps full width, no ellipsis in banner.
 - v1.8.6 (Ahmed PDA screenshot): banner never planted on PDA (≥900 gate + 620px anchor). Small screens: anchor min-width min(300,80vw), card calc(100%-16px) max 340, native skill not augmented (badge behind card), HUD skill line shown full. Fit-scale still guards height.
 - v1.8.7 (Ahmed PDA screenshot): planted but centred in anchor wrapping skill bar+banner+icons, spilling over icons. Small: top = skill bottom-anchor top+4, scale to anchorH-topOff-54 (icon row), origin right top.
+- v1.8.8 (Ahmed PDA screenshot): v1.8.7 offset math wrong (skill rect spans banner), card tiny over icons. Small anchor now = full-width (≥82vw) 80-220px descendant of #racingMainContainer with background-image or IMG, smallest height; centre+scale in it.
 - v1.7 polish broke live; rolled back to v1.6 code as 1.7.1, then 1.7.2-1.7.6 small fixes only. Don't reintroduce v1.7 changes without diagnosis.
 - Forum post HTML source (not BBCode), centered title/headings, screenshots reply by Ahmed.
 - Market Edge cross-promo quiet only; trials expire quietly, no bump, seem cool not desperate.

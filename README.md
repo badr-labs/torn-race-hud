@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.7
+# Torn Race HUD (Lite) v1.8.8
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.8** — PDA banner anchor fixed: plants into the banner element itself, centred and scaled to it.
 
 - **1.8.7** — PDA banner card sits under the Racing Skill bar and scales to the banner only, no spill over the icon row below.
 

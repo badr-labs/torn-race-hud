@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.7
+// @version      1.8.8
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.7 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.8 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -736,6 +736,31 @@
     var hudMode = lsGet(LS_MODE) === 'float' ? 'float' : 'banner';
     var bannerAnchor = null;
     function findBannerAnchor() {
+        if (window.innerWidth < 900) {
+            // PDA: skill ancestor wraps skill bar + banner + icon
+            // row, so find the banner element itself: full-width,
+            // banner-height, with a background image (or an img).
+            var root = document.querySelector('#racingMainContainer');
+            if (root) {
+                var els = root.querySelectorAll('div,img,section');
+                var cand = null;
+                for (var i = 0; i < els.length; i++) {
+                    var r0 = els[i].getBoundingClientRect();
+                    if (r0.width < window.innerWidth * 0.82 ||
+                        r0.height < 80 || r0.height > 220) continue;
+                    var bg = '';
+                    try { bg = getComputedStyle(els[i])
+                        .backgroundImage || ''; } catch (e) {}
+                    if (els[i].tagName !== 'IMG' &&
+                        (!bg || bg === 'none')) continue;
+                    if (!isVisibleEl(els[i])) continue;
+                    if (!cand || r0.height <
+                        cand.getBoundingClientRect().height)
+                        cand = els[i];
+                }
+                if (cand) return cand;
+            }
+        }
         var skill = document.querySelector('#racingMainContainer div.skill');
         if (!skill) return null;
         var el = skill.parentNode, best = null;
@@ -891,21 +916,13 @@
             var anchorH = anchorRect.height;
             var needH = hud.scrollHeight || (expanded ? 118 : 64);
             if (smallScreen) {
-                // PDA anchor wraps skill bar + banner + icon row:
-                // sit right under the skill bar, scale to banner
-                // height only, never spill over the icons below.
-                var skillEl = document.querySelector(
-                    '#racingMainContainer div.skill');
-                var topOff = 40;
-                if (skillEl) topOff = Math.max(0,
-                    skillEl.getBoundingClientRect().bottom -
-                    anchorRect.top) + 4;
-                hud.style.top = topOff + 'px';
-                var availH = Math.max(70, anchorH - topOff - 54);
-                var fitS = Math.min(1, availH / Math.max(needH, 1));
-                hud.style.transformOrigin = 'right top';
-                hud.style.transform = fitS < 1 ?
-                    'scale(' + fitS.toFixed(3) + ')' : 'none';
+                // Anchor is the banner element itself on PDA:
+                // centre in it, scale to its height only.
+                var fitS = Math.min(1,
+                    (anchorH - 8) / Math.max(needH, 1));
+                hud.style.transformOrigin = 'right center';
+                hud.style.transform = 'translateY(-50%)' +
+                    (fitS < 1 ? ' scale(' + fitS.toFixed(3) + ')' : '');
             } else {
                 var fitScale = Math.min(1,
                     (anchorH - 8) / Math.max(needH, 1));
