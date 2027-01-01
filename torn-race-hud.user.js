@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.0
+// @version      1.8.1
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.0 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.1 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -240,6 +240,7 @@
             return {value:val,gain:val-base.value};
         }
         userStats={skill:track('tornRaceHud.skill',u.racinglevel)};
+        if (typeof syncNativeSkill === 'function') syncNativeSkill();
         if(u.leavepenalty!=null&&isFinite(Number(u.leavepenalty))){
             leavePenalty=Number(u.leavepenalty);
             clearTimeout(penaltyTimer);
@@ -547,6 +548,10 @@
     hud.style.position='fixed'; hud.style.paddingLeft='16px'; hud.style.paddingRight='18px';
     liveLine.appendChild(liveLabel); liveLine.appendChild(liveVal);
     finalLine.appendChild(finalLabel); finalLine.appendChild(finalVal);
+    // Live/Final share a row in compact banner mode; stacked floating.
+    var topRow=document.createElement('div');
+    topRow.style.cssText='display:flex;flex-direction:column;gap:2px;';
+    topRow.appendChild(liveLine); topRow.appendChild(finalLine);
     var accent=document.createElement('div');
     accent.style.cssText='position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:3px;background:#69a832;';
     var timeLine=document.createElement('div');
@@ -558,9 +563,11 @@
     var watchVal=document.createElement('span');
     watchVal.style.cssText='font-weight:700;white-space:nowrap;';
     watchLine.appendChild(watchLabel); watchLine.appendChild(watchVal);
-    hud.appendChild(accent); hud.appendChild(liveLine); hud.appendChild(finalLine); hud.appendChild(watchLine); hud.appendChild(timeLine); hud.appendChild(gear);
+    hud.appendChild(accent); hud.appendChild(topRow); hud.appendChild(watchLine); hud.appendChild(timeLine); hud.appendChild(gear);
 
     /* Extras footer — persistent: expanded by default, remembered */
+    var inBanner=false;
+    var hudButtons=[];
     var extraBox=document.createElement('div');
     extraBox.style.cssText='display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:400;color:#c9c9ce;line-height:1.55;min-width:170px;';
     var extraLines=document.createElement('div');
@@ -571,7 +578,7 @@
         b.style.cssText='background:#2c2c2e;color:#eee;border:1px solid #48484a;border-radius:5px;padding:3px 8px;font-size:11px;cursor:pointer;';
         b.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();fn(b);});
         b.addEventListener('pointerdown',function(e){e.stopPropagation();clearTimeout(pressTimer);});
-        btnRow.appendChild(b); return b;
+        btnRow.appendChild(b); hudButtons.push(b); return b;
     }
     function raceIdNow(){ return (lastComputed&&lastComputed.raceId)||currentRaceKey||''; }
     function copyText(text,btn,done){
@@ -663,7 +670,7 @@
     // Persistent panel: expanded by default, choice remembered.
     var expanded=parseExpanded(lsGet(LS_EXPANDED));
     function applyExpanded(){
-        extraBox.style.display=expanded?'block':'none';
+        extraBox.style.display=expanded?(inBanner?'grid':'block'):'none';
         expandBtn.textContent=expanded?'▴ less':'▾ more';
     }
     applyExpanded();
@@ -686,8 +693,17 @@
         if(speedState.completion!=null)
             rows.push('🏎 '+(speedState.mph!=null?speedState.mph.toFixed(1)+' mph · ':'')+
                       speedState.completion.toFixed(1)+'%'+(speedState.lap?' · lap '+speedState.lap:''));
-        if(userStats&&userStats.skill)
-            rows.push('Skill '+userStats.skill.value.toFixed(5)+' ('+signed(userStats.skill.gain,5)+' today)');
+        if(userStats&&userStats.skill&&!(inBanner&&nativeSkillEl)){
+            // Banner mode normally shows precise skill + gain in the
+            // native Racing Skill element; only fall back to a HUD
+            // skill line when that element was not found/augmented.
+            if(inBanner&&rows.length)
+                rows[0]+=' · skill '+signed(userStats.skill.gain,5)+' today';
+            else if(inBanner)
+                rows.push('Skill '+userStats.skill.value.toFixed(5)+' ('+signed(userStats.skill.gain,5)+' today)');
+            else
+                rows.push('Skill '+userStats.skill.value.toFixed(5)+' ('+signed(userStats.skill.gain,5)+' today)');
+        }
         var ms=leavePenalty*1000-Date.now();
         if(ms>0) rows.push('⏳ Official race at '+new Date(leavePenalty*1000).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+
                            ' ('+Math.ceil(ms/60000)+' min)');
@@ -726,6 +742,59 @@
         if (br.width < 620 || br.height < 90) return null;
         return best;
     }
+    /* Native Racing Skill augmentation (banner mode only): the
+     * banner already shows Racing Skill on the left, rounded to
+     * 2dp. Replace it in place with the precise value + today's
+     * gain so the HUD needs no duplicate skill line. Original
+     * markup/style are restored on floating mode, toggle off, or
+     * leaving the race view. If the native element is missing,
+     * renderExtra falls back to the HUD skill line. */
+    var nativeSkillEl=null, nativeSkillOrig=null;
+    function restoreNativeSkill() {
+        if (nativeSkillEl && nativeSkillOrig &&
+                document.contains(nativeSkillEl)) {
+            nativeSkillEl.innerHTML = nativeSkillOrig.html;
+            nativeSkillEl.style.cssText = nativeSkillOrig.style;
+        }
+        nativeSkillEl = null; nativeSkillOrig = null;
+    }
+    function syncNativeSkill() {
+        if (!inBanner || !userStats || !userStats.skill) {
+            restoreNativeSkill(); return;
+        }
+        var el = document.querySelector('#racingMainContainer div.skill');
+        if (!el) { restoreNativeSkill(); return; }
+        var gainEl = el.querySelector('.torn-race-hud-skill-gain');
+        if (nativeSkillEl !== el || !gainEl) {
+            // First augment (or Torn rewrote the element): capture
+            // the native markup to restore later. If our precise
+            // text survived but the gain node was wiped, the
+            // original is the rounded native value.
+            var origHtml = el.innerHTML;
+            if (nativeSkillEl === el && nativeSkillOrig)
+                origHtml = nativeSkillOrig.html;
+            else if (/^\d+\.\d{5}/.test(el.textContent.trim()))
+                origHtml = userStats.skill.value.toFixed(2);
+            nativeSkillEl = el;
+            nativeSkillOrig = { html: origHtml, style: el.style.cssText };
+            el.textContent = userStats.skill.value.toFixed(5);
+            gainEl = document.createElement('div');
+            gainEl.className = 'torn-race-hud-skill-gain';
+            gainEl.style.cssText = 'font-size:10px;line-height:1.15;' +
+                'margin-top:1px;font-weight:600;white-space:nowrap;';
+            el.appendChild(gainEl);
+            el.style.whiteSpace = 'nowrap';
+            el.style.letterSpacing = '-0.02em';
+            // 8 chars instead of 5: shrink so it stays in the badge.
+            el.style.fontSize = '0.8em';
+        } else {
+            var want = userStats.skill.value.toFixed(5);
+            if (el.firstChild && el.firstChild.nodeValue !== want)
+                el.firstChild.nodeValue = want;
+        }
+        var gainText = signed(userStats.skill.gain, 5) + ' today';
+        if (gainEl.textContent !== gainText) gainEl.textContent = gainText;
+    }
     function applyPlacement() {
         modeBtn.textContent = hudMode === 'banner' ? '⛶ banner' : '🗔 floating';
         var anchor = (hudMode === 'banner' && window.innerWidth >= 900)
@@ -737,32 +806,110 @@
                 anchor.style.position = 'relative';
             if (hud.parentNode !== anchor) anchor.appendChild(hud);
             hud.className = 'torn-race-hud-banner';
+            inBanner = true;
             hud.style.position = 'absolute';
-            hud.style.top = '50%'; hud.style.right = '10px';
-            hud.style.transform = 'translateY(-50%)';
-            hud.style.width = '320px'; hud.style.maxWidth = '48%';
-            hud.style.padding = '6px 14px 6px 16px'; hud.style.fontSize = '14px';
-            liveVal.style.fontSize = '15px'; finalVal.style.fontSize = '15px';
-            extraBox.style.minWidth = '0'; extraBox.style.marginTop = '4px';
-            extraBox.style.paddingTop = '4px';
-            hud.style.maxHeight = 'calc(100% - 12px)';
-            hud.style.overflowY = 'auto'; hud.style.zIndex = '5';
+            hud.style.top = '50%'; hud.style.right = '8px';
+            // Scale down only if a short banner cannot hold the
+            // compact layout, so nothing is ever cut off.
+            var anchorH = anchor.getBoundingClientRect().height;
+            var needH = hud.scrollHeight || (expanded ? 118 : 60);
+            var fitScale = Math.min(1, (anchorH - 8) / Math.max(needH, 1));
+            hud.style.transformOrigin = 'right center';
+            hud.style.transform = 'translateY(-50%)' +
+                (fitScale < 1 ? ' scale(' + fitScale.toFixed(3) + ')' : '');
+            hud.style.width = '340px'; hud.style.maxWidth = '46%';
+            // Compact fit: banner is ~120-140px tall, so no
+            // scrolling and nothing may spill past its edges.
+            hud.style.padding = '4px 10px 3px 12px';
+            hud.style.fontSize = '12px'; hud.style.gap = '1px';
+            hud.style.maxHeight = 'calc(100% - 8px)';
+            hud.style.overflow = 'hidden'; hud.style.zIndex = '5';
             hud.style.background = 'rgba(18,18,18,0.86)';
+            topRow.style.flexDirection = 'row';
+            topRow.style.alignItems = 'baseline'; topRow.style.gap = '10px';
+            liveLine.style.gap = '6px'; liveLine.style.flex = '0 0 auto';
+            finalLine.style.gap = '6px'; finalLine.style.flex = '1 1 auto';
+            finalLine.style.justifyContent = 'flex-end';
+            finalLine.style.paddingRight = '8px';
+            liveLabel.style.fontSize = '9px'; finalLabel.style.fontSize = '9px';
+            liveVal.style.fontSize = '14px'; finalVal.style.fontSize = '14px';
+            gear.style.top = '0'; gear.style.right = '2px';
+            accent.style.top = '5px'; accent.style.bottom = '5px';
+            watchLine.style.marginTop = '0'; watchLine.style.paddingTop = '0';
+            watchLine.style.borderTop = 'none'; watchLine.style.fontSize = '11px';
+            timeLine.style.marginTop = '0'; timeLine.style.paddingTop = '0';
+            timeLine.style.borderTop = 'none'; timeLine.style.fontSize = '10px';
+            timeLine.style.lineHeight = '1.2';
+            extraBox.style.minWidth = '0'; extraBox.style.marginTop = '2px';
+            extraBox.style.paddingTop = '2px'; extraBox.style.fontSize = '10px';
+            extraBox.style.lineHeight = '1.25';
+            extraBox.style.gridTemplateColumns = '1fr auto';
+            extraBox.style.columnGap = '8px'; extraBox.style.alignItems = 'center';
+            watchRow.style.gridColumn = '1 / -1';
+            watchRow.style.marginBottom = '3px';
+            watchInput.style.padding = '1px 6px'; watchInput.style.fontSize = '10px';
+            watchClear.style.padding = '1px 6px'; watchClear.style.fontSize = '10px';
+            watchIcon.style.fontSize = '10px';
+            btnRow.style.marginTop = '0'; btnRow.style.gap = '4px';
+            btnRow.style.flexWrap = 'nowrap';
+            hudButtons.forEach(function(b) {
+                b.style.padding = '1px 6px'; b.style.fontSize = '10px';
+                b.style.lineHeight = '1.2';
+            });
+            footerRow.style.lineHeight = '1';
+            modeBtn.style.paddingTop = '1px'; modeBtn.style.fontSize = '9px';
+            expandBtn.style.paddingTop = '1px'; expandBtn.style.fontSize = '9px';
+            syncNativeSkill(); applyExpanded();
         } else {
-            bannerAnchor = null;
+            bannerAnchor = null; inBanner = false;
+            restoreNativeSkill();
             if (document.body && hud.parentNode !== document.body)
                 document.body.appendChild(hud);
             hud.className = 'torn-race-hud-float';
             hud.style.position = 'fixed';
             hud.style.top = '76px'; hud.style.right = '10px';
-            hud.style.transform = ''; hud.style.width = '';
+            hud.style.transform = ''; hud.style.transformOrigin = '';
+            hud.style.width = '';
             hud.style.maxWidth = ''; hud.style.maxHeight = '';
-            hud.style.overflowY = ''; hud.style.zIndex = '999999';
+            hud.style.overflow = ''; hud.style.zIndex = '999999';
             hud.style.background = '#1f1f1f';
             hud.style.padding = '8px 18px 8px 16px'; hud.style.fontSize = '16px';
+            hud.style.gap = '2px';
+            topRow.style.flexDirection = 'column';
+            topRow.style.alignItems = ''; topRow.style.gap = '2px';
+            liveLine.style.gap = '16px'; liveLine.style.flex = '';
+            finalLine.style.gap = '16px'; finalLine.style.flex = '';
+            finalLine.style.justifyContent = 'space-between';
+            finalLine.style.paddingRight = '';
+            liveLabel.style.fontSize = '10px'; finalLabel.style.fontSize = '10px';
             liveVal.style.fontSize = '16px'; finalVal.style.fontSize = '16px';
+            gear.style.top = '3px'; gear.style.right = '6px';
+            accent.style.top = '10px'; accent.style.bottom = '10px';
+            watchLine.style.marginTop = '3px'; watchLine.style.paddingTop = '4px';
+            watchLine.style.borderTop = '1px dashed rgba(255,255,255,.10)';
+            watchLine.style.fontSize = '12px';
+            timeLine.style.marginTop = '5px'; timeLine.style.paddingTop = '5px';
+            timeLine.style.borderTop = '1px solid rgba(255,255,255,.08)';
+            timeLine.style.fontSize = '11px'; timeLine.style.lineHeight = '';
             extraBox.style.minWidth = '170px'; extraBox.style.marginTop = '6px';
-            extraBox.style.paddingTop = '6px';
+            extraBox.style.paddingTop = '6px'; extraBox.style.fontSize = '11px';
+            extraBox.style.lineHeight = '1.55';
+            extraBox.style.gridTemplateColumns = '';
+            extraBox.style.columnGap = ''; extraBox.style.alignItems = '';
+            watchRow.style.gridColumn = ''; watchRow.style.marginBottom = '6px';
+            watchInput.style.padding = '3px 7px'; watchInput.style.fontSize = '11px';
+            watchClear.style.padding = '3px 7px'; watchClear.style.fontSize = '11px';
+            watchIcon.style.fontSize = '11px';
+            btnRow.style.marginTop = '6px'; btnRow.style.gap = '5px';
+            btnRow.style.flexWrap = 'wrap';
+            hudButtons.forEach(function(b) {
+                b.style.padding = '3px 8px'; b.style.fontSize = '11px';
+                b.style.lineHeight = '';
+            });
+            footerRow.style.lineHeight = '';
+            modeBtn.style.paddingTop = '2px'; modeBtn.style.fontSize = '10px';
+            expandBtn.style.paddingTop = '2px'; expandBtn.style.fontSize = '10px';
+            applyExpanded();
         }
     }
     modeBtn.addEventListener('click', function(e) {
@@ -904,6 +1051,7 @@
             // is kept in memory, so returning to the race view
             // re-shows it without needing a refresh.
             setLiteActive(false);
+            inBanner = false; restoreNativeSkill();
             hud.style.display = 'none';
             if (document.body && hud.parentNode !== document.body)
                 document.body.appendChild(hud);

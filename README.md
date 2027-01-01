@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.0
+# Torn Race HUD (Lite) v1.8.1
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -25,7 +25,11 @@ and hides the heavy bits.
   (leaderboard on screen); stats/log/other racing tabs are untouched.
 - **Banner mode (desktop default)** — the HUD is planted inside
   the Torn City Raceway banner, right side, so nothing floats
-  over page controls; native Racing Skill stays on the left.
+  over page controls; native Racing Skill stays on the left and
+  shows the precise value + today's gain in place (e.g.
+  `77.51655` / `+0.00547 today`, restored when you switch to
+  floating or leave the race view). The banner layout is compact
+  — Live/Final side by side, no scrolling, nothing cut off.
   Tap **⛶ banner / 🗔 floating** in the panel footer to switch;
   the choice is remembered. Small screens, TornPDA, or no
   reliable banner anchor automatically use the floating panel
@@ -118,6 +122,8 @@ Didn't work? Copy this link:
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.1** — banner mode fit fix (Ahmed's live screenshot): compact layout fits the banner height with no internal scrollbar or cut-off LIVE line (Live/Final side by side, tighter rows, extras in two columns, scale-down only on very short banners); precise racing skill + today's gain now shown in the native Racing Skill element itself, original restored on floating/leave, no duplicate HUD skill line in banner mode. Floating mode unchanged.
 
 - **1.8.0** — banner mode: HUD planted inside the Raceway banner on desktop (anchor found from the native Racing Skill element), remembered ⛶/🗔 toggle, floating fallback on small screens/TornPDA/no anchor. No feature changes.
 
