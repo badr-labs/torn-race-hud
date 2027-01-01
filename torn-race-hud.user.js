@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.8.8
+// @version      1.8.9
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.8.8 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.8.9 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -736,6 +736,17 @@
     var hudMode = lsGet(LS_MODE) === 'float' ? 'float' : 'banner';
     var bannerAnchor = null;
     function findBannerAnchor() {
+        // DOM-verified (Ahmed, 1 Jan 2027): banner is
+        // #racingMainContainer .banner (320x141 at innerWidth 331;
+        // .header-wrap 320x195 also wraps the icon row below).
+        var bannerEl = document.querySelector(
+            '#racingMainContainer .banner');
+        if (bannerEl && bannerEl !== hud && !hud.contains(bannerEl)) {
+            var br0 = bannerEl.getBoundingClientRect();
+            if (br0.width >= 260 && br0.height >= 80 &&
+                br0.height <= 300 && isVisibleEl(bannerEl))
+                return bannerEl;
+        }
         if (window.innerWidth < 900) {
             // PDA: skill ancestor wraps skill bar + banner + icon
             // row, so find the banner element itself: full-width,
@@ -753,6 +764,8 @@
                         .backgroundImage || ''; } catch (e) {}
                     if (els[i].tagName !== 'IMG' &&
                         (!bg || bg === 'none')) continue;
+                    if (els[i] === hud || hud.contains(els[i]) ||
+                        els[i].contains(hud)) continue;
                     if (!isVisibleEl(els[i])) continue;
                     if (!cand || r0.height <
                         cand.getBoundingClientRect().height)
