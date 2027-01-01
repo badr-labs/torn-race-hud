@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.1.9
+// @version      2.1.10
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.1.9 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.10 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -141,6 +141,8 @@
                 totalTime: null,
                 bestLap: null,
                 progress: values ? values.length : 0,
+                intervals: values,
+                raceTime: values ? values.reduce(function (a, b) { return a + b; }, 0) : null,
                 crashLap: null
             };
             if (values && values.length >= laps * perLap) {
@@ -177,7 +179,8 @@
         return {
             raceId: data.raceID != null ? String(data.raceID) : '',
             status: data.timeData.status,
-            timeEnded: Number(data.timeData.timeEnded) || 0,
+            laps: laps,
+            perLap: perLap,
             playerName: (data.user && data.user.playername) || '',
             total: ordered.length,
             results: ordered
@@ -226,8 +229,6 @@
     var computedFinal = null;   // {raceId, place, total, crashed, name}
     var computedKey = '';
     var lastComputed = null;    // full results, for name-change re-pick
-    var raceEndAt = 0;          // epoch seconds, from timeData.timeEnded
-    var raceEndRaceId = '';
 
 
     function updateUserStats(data){
@@ -260,10 +261,6 @@
 
     function handleRaceData(data) {
         updateUserStats(data);
-        if (data && data.timeData && Number(data.timeData.timeEnded) > 0) {
-            raceEndAt = Number(data.timeData.timeEnded);
-            raceEndRaceId = data.raceID != null ? String(data.raceID) : '';
-        }
         var computed = computeResults(data);
         if (!computed) return;
         lastComputed = computed;
@@ -1186,6 +1183,30 @@
     function fmtClock(sec){ sec=Math.max(0,Math.ceil(sec));
         var h=Math.floor(sec/3600), m=Math.floor((sec-h*3600)/60), r=sec-h*3600-m*60;
         return h+':'+(m<10?'0':'')+m+':'+(r<10?'0':'')+r; }
+    function raceTimeLeft(){
+        // Countdown to your finish: completion % (own car, from DOM)
+        // mapped onto your predetermined interval times, so the
+        // remaining seconds are the sum of the intervals still to run.
+        if(!lastComputed||speedState.completion==null) return null;
+        var comp=speedState.completion;
+        if(!(comp>=0&&comp<100)) return null;
+        var mine=null;
+        for(var i=0;i<lastComputed.results.length;i++){
+            var r=lastComputed.results[i];
+            if((myName&&r.name===myName)||(myId&&r.userId&&r.userId===String(myId))){mine=r;break;}
+        }
+        if(!mine||!mine.intervals||mine.raceTime==null) return null;
+        var totalIntervals=lastComputed.laps*lastComputed.perLap;
+        if(!(totalIntervals>0)) return null;
+        var pos=comp/100*totalIntervals;
+        var whole=Math.min(mine.intervals.length,Math.floor(pos));
+        var elapsed=0;
+        for(var j=0;j<whole;j++) elapsed+=mine.intervals[j];
+        if(whole<mine.intervals.length)
+            elapsed+=(pos-whole)*mine.intervals[whole];
+        var left=mine.raceTime-elapsed;
+        return left>0?left:null;
+    }
     function renderWatch(){
         if(!watchName){ watchLine.style.display='none'; return; }
         var fin=lastComputed?pickResult(lastComputed.results,watchName):null;
@@ -1216,8 +1237,8 @@
             if(finalState.crashed && finalState.crashLap) bits.push('crashed lap '+finalState.crashLap);
             if(finalState.totalTime!=null) bits.push(fmtTime(finalState.totalTime));
             if(finalState.bestLap!=null) bits.push('best '+fmtTime(finalState.bestLap));
-            var raceLeft = raceEndAt - Date.now()/1000;
-            if(raceEndAt && raceLeft > 0)
+            var raceLeft = raceTimeLeft();
+            if(raceLeft != null)
                 bits.push('⏱ '+fmtClock(raceLeft)+' left');
             timeLine.textContent=bits.join('  ·  ');
             timeLine.style.display=bits.length?'block':'none';
@@ -1311,10 +1332,6 @@
             if (computedFinal && computedFinal.raceId !== raceKey) {
                 computedFinal = null;
                 computedKey = '';
-            }
-            if (raceEndRaceId && raceEndRaceId !== raceKey) {
-                raceEndAt = 0;
-                raceEndRaceId = '';
             }
         }
         if (raceKey) currentRaceKey = raceKey;

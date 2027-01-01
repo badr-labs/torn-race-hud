@@ -1,4 +1,4 @@
-# Race HUD — design notes (v2.1.9, banner mode 1 Jan 2027)
+# Race HUD — design notes (v2.1.10, banner mode 1 Jan 2027)
 
 Repo: https://github.com/badr-labs/torn-race-hud
 Install: https://badr-labs.github.io/torn-race-hud/
@@ -45,11 +45,12 @@ Idea from "Torn: Racing enhancements" by Lugburz (forum t=16154052), later maint
 - v2.1.4 bounce root: paint() display flex ungated + initial fixed position visible. Gate paint, visibility hidden until placedOnce.
 - v2.1.5 video: HUD frame over icons before banner. Permanent hideStyle opacity0/visibility hidden !important until .torn-race-hud-placed.
 - v2.1.6 placed early at wrong anchor. Require parent .banner + hud rect inside anchor rect 2 ticks.
-- v2.1.9 Ahmed screenshot: stale gear tooltip removed; fmtTime >=1h as h:mm:ss.mmm (295:43.926 -> 4:55:43.926); centred time line adds ⏱ h:mm:ss left from timeData.timeEnded (reference script field), tick-rendered each second, hidden once passed, reset on race change.
+- v2.1.9 Ahmed screenshot: stale gear tooltip removed; fmtTime >=1h as h:mm:ss.mmm (295:43.926 -> 4:55:43.926); centred time line adds ⏱ h:mm:ss left.
+- v2.1.10 countdown wrong (lap 98/100 read 4:51:23 left): timeData.timeEnded is NOT race end. Countdown now = own completion % mapped onto own predetermined intervals, remaining interval sum; hidden at >=100%.
 - v2.1.7 gear hidden, auto-name primary, long-press fallback. live/final min-width 9ch tabular stable.
 - v1.7 polish broke live; rolled back to v1.6 code as 1.7.1, then 1.7.2-1.7.6 small fixes only. Don't reintroduce v1.7 changes without diagnosis.
 - Forum post HTML source (not BBCode), centered title/headings, screenshots reply by Ahmed.
 - Market Edge cross-promo quiet only; trials expire quietly, no bump, seem cool not desperate.
 
 ## Features
-Live/final place, total (h:mm:ss on long races)/best lap, race-end countdown, crash lap, speed/lap (completion internal only), skill+today gain, leave-penalty countdown, race log/playback/CSV, watch another racer, lite mode, auto name, expanded extras remembered.
+Live/final place, total (h:mm:ss on long races)/best lap, finish countdown, crash lap, speed/lap (completion internal only), skill+today gain, leave-penalty countdown, race log/playback/CSV, watch another racer, lite mode, auto name, expanded extras remembered.

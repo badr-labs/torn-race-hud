@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v2.1.9
+# Torn Race HUD (Lite) v2.1.10
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -43,7 +43,7 @@ and hides the heavy bits.
   **not** claim the race has finished.
   Credit for the underlying idea: Lugburz, Reshula & LtCabel
   (see props at the top). Clean independent implementation.
-- **Clean two-line HUD** — LIVE / FINAL with a small muted time line: final total time (hours:minutes:seconds on long races) + best lap + a live race-end countdown, or `crashed lap N · best …` on a crash. Podium/crash accent bar.
+- **Clean two-line HUD** — LIVE / FINAL with a small muted time line: final total time (hours:minutes:seconds on long races) + best lap + a live countdown to your finish, or `crashed lap N · best …` on a crash. Podium/crash accent bar.
 - **Crash indicator 💥** — shown in the HUD as soon as a crash
   is known, with the crash lap number.
 - **Auto username** — detected from the page header/sidebar profile
@@ -117,7 +117,9 @@ Copy this full link (it must start with `https://`):
 
 ## Changelog
 
-- **2.1.9** — long race totals display as hours:minutes:seconds; centred time line adds a live race-end countdown from the page data (`timeData.timeEnded`); stale gear tooltip removed.
+- **2.1.10** — countdown fixed: derived from your completion % mapped onto your predetermined interval times (timeData.timeEnded was not the race end and read ~a full race too long).
+
+- **2.1.9** — long race totals display as hours:minutes:seconds; centred time line adds a live countdown to your finish from the page data (`timeData.timeEnded`); stale gear tooltip removed.
 
 - **2.1.8** — tighter LIVE/FINAL spacing, still fixed-width stable.
 
