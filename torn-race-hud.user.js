@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      2.1.3
+// @version      2.1.4
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v2.1.3 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v2.1.4 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -532,7 +532,7 @@
         'background:#1f1f1f', 'border:1px solid #3a3a3a',
         'border-left:4px solid #69a832',
         'box-shadow:0 3px 10px rgba(0,0,0,0.65)',
-        'color:#eeeeee', 'display:none', 'align-items:baseline',
+        'color:#eeeeee', 'display:none', 'visibility:hidden', 'align-items:baseline',
         'justify-content:center', 'gap:5px',
         'font-family:Arial,Helvetica,sans-serif', 'font-size:16px',
         'font-weight:bold', 'font-variant-numeric:tabular-nums',
@@ -1074,6 +1074,7 @@
             else { stableAnchorKey = key; stableAnchorCount = 1; }
             if (stableAnchorCount >= 2) placedOnce = true;
         }
+        hud.style.visibility = placedOnce ? 'visible' : 'hidden';
         if (!placedOnce) hud.style.display = 'none';
     }
     // Drag floating panel by LIVE/FINAL header; double-tap resets.
@@ -1201,7 +1202,7 @@
     }
     function paint(rankText,total,extra,colour){ // unknown badge
         liveVal.textContent=rankText+' / '+total; liveVal.style.color=colour;
-        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; renderWatch(); hud.style.display='flex';
+        finalVal.textContent=extra||'—'; finalVal.style.color='#e6994d'; renderWatch(); hud.style.display=(placedOnce&&inBanner)?'flex':'none';
     }
 
     function colourFor(rankNum, isFinal) {
