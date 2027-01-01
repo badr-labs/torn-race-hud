@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Torn Race HUD (Lite)
 // @namespace    https://github.com/badr-labs
-// @version      1.9.8
+// @version      1.9.9
 // @updateURL    https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @downloadURL  https://raw.githubusercontent.com/badr-labs/torn-race-hud/main/torn-race-hud.user.js
 // @description  Free lite race HUD: hides track canvas/animations, shows live place, predetermined final place computed standalone from page race data, crash indicator, speed/skill/penalty extras, watch another racer. Works on desktop Tampermonkey/Violentmonkey and TornPDA. No API key required, no automation, read-only page display.
@@ -14,7 +14,7 @@
 // ==/UserScript==
 
 /*
- * Torn Race HUD (Lite) v1.9.8 — by Bad-R [2733604]
+ * Torn Race HUD (Lite) v1.9.9 — by Bad-R [2733604]
  *
  * Why: the racing leaderboard moves fast and the track canvas can
  * slow down weak laptops / phones. This shows your place in a small
@@ -572,6 +572,7 @@
 
     /* Extras footer — persistent: expanded by default, remembered */
     var inBanner=false;
+    var lastFitScale = 1; // hysteresis vs PDA shrink pulse
     var hudButtons=[];
     var extraBox=document.createElement('div');
     extraBox.style.cssText='display:none;margin-top:6px;padding-top:6px;border-top:1px solid rgba(255,255,255,.08);font-size:11px;font-weight:400;color:#c9c9ce;line-height:1.55;min-width:170px;';
@@ -950,6 +951,12 @@
             var availH = Math.max(60, anchorH - bannerTopOff);
             var fitScale = Math.min(1,
                 (availH - 8) / Math.max(needH, 1));
+            // PDA pulse: anchor/need measurements jitter a few
+            // px each tick; ignore tiny scale changes.
+            if (Math.abs(fitScale - lastFitScale) < 0.03)
+                fitScale = lastFitScale;
+            else lastFitScale = fitScale;
+            hud.style.transition = 'transform .18s ease, top .18s ease';
             // !important belt-and-braces: own <=600px float rule
             // once pinned banner card at top:112px !important
             // (DOM: top -100.2px still offsetTop 112).

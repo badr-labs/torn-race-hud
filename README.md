@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.9.8
+# Torn Race HUD (Lite) v1.9.9
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.9.9** — PDA banner shrink pulse fixed with scale hysteresis + smooth transition.
 
 - **1.9.8** — floating-to-banner toggle fixed (dragged position no longer leaks into banner); HUD stays live on all racing pages, lite hiding only in live race view so statistics track images are untouched.
 
