@@ -1,4 +1,4 @@
-# Torn Race HUD (Lite) v1.8.3
+# Torn Race HUD (Lite) v1.8.4
 
 Free userscript by **Bad-R [2733604]**. MIT licensed.
 
@@ -127,6 +127,8 @@ Copy this full link (it must start with `https://`):
   report it and it can be fixed.
 
 ## Changelog
+
+- **1.8.4** — banner card narrower (260px) now the laps-only layout freed space. Floating mode unchanged.
 
 - **1.8.3** — extras show laps only (race completion % removed from display; still tracked internally for the speed calculation); race time + best lap line centred in banner and floating modes. TornPDA install/update instructions rewritten: install from the full `https://` Remote URL so PDA can check for updates; copies pasted by hand or via `tornpda://` links can get stuck on an old version and need one delete + re-add via Remote URL.
 
